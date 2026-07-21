@@ -1,3 +1,5 @@
+import { playWhileVisible, preloadNearby } from "./video-warmup";
+
 const noop = () => {
   // no-op
 };
@@ -5,14 +7,18 @@ const noop = () => {
 /**
  * Wires video-cover playback in the works strip.
  *
+ * Preload: every cover video (loop AND hover, both clone copies) is buffer-
+ * warmed by a look-ahead observer (see video-warmup.ts) with a wide symmetric
+ * horizontal margin, so the media is ready just before its column scrolls in
+ * from either direction. Preloading runs under reduced motion too — it is
+ * only network, playback rules below are unaffected.
+ *
  * Loop covers keep the `autoplay` attribute for no-JS semantics, but playback
- * is driven here: Chrome does not start autoplay for videos offscreen at load,
- * and the strip's transformed track can put a column thousands of pixels away —
- * it would still be paused when it travels into view. An IntersectionObserver
- * (which, like the reveal observer in works-strip.ts, reports geometry
- * including the track's CSS transform) play()s each loop video as it enters
- * the viewport and pause()s it as it leaves (currentTime kept — it is a loop).
- * This covers both duplicated loop copies; hover videos are untouched by it.
+ * is driven by a second observer: Chrome does not start autoplay for videos
+ * offscreen at load, and the strip's transformed track can put a column
+ * thousands of pixels away — it would still be paused when it travels into
+ * view. play() fires just ahead of visibility (small margin), pause() on exit
+ * (currentTime kept — it is a loop). Hover videos are untouched by it.
  *
  * Hover mode: the strip markup is duplicated for the endless-loop clones, so
  * every `.works__link` (anchor or the non-clickable `<div>` variant) is walked
@@ -21,8 +27,8 @@ const noop = () => {
  *
  * Reduced motion: loop covers are paused and never observed/played; hover
  * covers stay static until explicit interaction. Idempotent — every listener
- * and the observer are removed by the returned cleanup, which
- * `astro:before-swap` runs before each navigation.
+ * and observer is removed by the returned cleanup, which `astro:before-swap`
+ * runs before each navigation.
  */
 export function setupWorksCovers(reduced: boolean): () => void {
   const strip = document.querySelector<HTMLElement>("[data-works-strip]");
@@ -32,29 +38,23 @@ export function setupWorksCovers(reduced: boolean): () => void {
 
   const offs: Array<() => void> = [];
 
-  const loopVideos = strip.querySelectorAll<HTMLVideoElement>(
-    "video[data-cover-loop]"
+  const allCoverVideos = Array.from(
+    strip.querySelectorAll<HTMLVideoElement>(
+      "video[data-cover-loop], video[data-cover-hover]"
+    )
+  );
+  offs.push(preloadNearby(allCoverVideos));
+
+  const loopVideos = Array.from(
+    strip.querySelectorAll<HTMLVideoElement>("video[data-cover-loop]")
   );
   if (reduced) {
     for (const video of loopVideos) {
       video.autoplay = false;
       video.pause();
     }
-  } else if (loopVideos.length > 0) {
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const video = entry.target as HTMLVideoElement;
-        if (entry.isIntersecting) {
-          video.play().catch(noop);
-        } else {
-          video.pause();
-        }
-      }
-    });
-    for (const video of loopVideos) {
-      observer.observe(video);
-    }
-    offs.push(() => observer.disconnect());
+  } else {
+    offs.push(playWhileVisible(loopVideos));
   }
 
   const links = strip.querySelectorAll<HTMLElement>(".works__link");
