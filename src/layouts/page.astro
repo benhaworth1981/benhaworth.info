@@ -1,0 +1,20 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import StoryblokComponent from "@storyblok/astro/StoryblokComponent.astro";
+import Base from "@/layouts/base.astro";
+import type { PageContent } from "@/types";
+
+interface Props {
+  blok: PageContent;
+  description?: string;
+  title?: string;
+}
+
+const { blok, title, description } = Astro.props;
+---
+
+<Base description={description} title={title}>
+  <div {...storyblokEditable(blok)}>
+    {blok.body?.map((child) => <StoryblokComponent blok={child} />)}
+  </div>
+</Base>

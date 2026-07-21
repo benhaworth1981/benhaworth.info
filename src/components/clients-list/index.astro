@@ -1,0 +1,39 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import type { ClientsListBlok } from "@/types";
+
+interface Props {
+  blok: ClientsListBlok;
+}
+
+const { blok } = Astro.props;
+const clients = blok.clients
+  .split("\n")
+  .map((line) => line.trim())
+  .filter((line) => line.length > 0);
+---
+
+<div class="clients" {...storyblokEditable(blok)}>
+  <p class="clients__heading">{blok.heading}</p>
+  <ul class="clients__list">
+    {clients.map((client) => <li class="clients__item">{client}</li>)}
+  </ul>
+</div>
+
+<style>
+  .clients__heading {
+    margin: 0 0 16px;
+    color: var(--color-ink);
+  }
+
+  .clients__list {
+    padding: 0;
+    margin: 0;
+    color: var(--color-ink);
+    list-style: none;
+  }
+
+  .clients__item {
+    margin: 0;
+  }
+</style>

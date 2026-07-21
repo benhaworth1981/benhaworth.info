@@ -1,0 +1,103 @@
+import type { ISbStoryData, SbBlokData } from "@storyblok/astro";
+
+/** A Storyblok asset (image or video). */
+export interface StoryblokAsset {
+  alt?: string | null;
+  fieldtype?: string;
+  filename: string;
+  id?: number | null;
+  name?: string | null;
+  title?: string | null;
+}
+
+/** globals/settings content type. */
+export interface NavItemBlok extends SbBlokData {
+  component: "navItem";
+  label: string;
+  link: string;
+}
+
+export interface GlobalsContent {
+  component: "globals";
+  location_label: string;
+  nav: NavItemBlok[];
+  seo_description: string;
+  site_title: string;
+}
+
+/** page content type — a list of body blocks. */
+export interface PageContent extends SbBlokData {
+  body: SbBlokData[];
+  component: "page";
+}
+
+/** project content type (stories under works/). */
+export type ProjectSize = "small" | "medium" | "large" | "wide";
+
+export interface GalleryItemBlok extends SbBlokData {
+  caption: string;
+  component: "galleryItem";
+  media: StoryblokAsset;
+}
+
+export interface ProjectContent extends SbBlokData {
+  categories: string[];
+  component: "project";
+  cover: StoryblokAsset;
+  credits?: string;
+  description: string;
+  gallery: GalleryItemBlok[];
+  size: ProjectSize;
+  title: string;
+  year: string;
+}
+
+export type ProjectStory = ISbStoryData<ProjectContent>;
+
+/** Nestable blocks. */
+export interface WorksGridBlok extends SbBlokData {
+  component: "worksGrid";
+  heading?: string;
+}
+
+export interface ColumnsSectionBlok extends SbBlokData {
+  columns: SbBlokData[];
+  component: "columnsSection";
+}
+
+export interface AboutIntroBlok extends SbBlokData {
+  bio: string;
+  component: "aboutIntro";
+  name: string;
+  show_clock: boolean;
+}
+
+export interface ServiceItemBlok extends SbBlokData {
+  component: "serviceItem";
+  description: string;
+  title: string;
+}
+
+export interface ServicesListBlok extends SbBlokData {
+  component: "servicesList";
+  heading: string;
+  items: ServiceItemBlok[];
+}
+
+export interface ClientsListBlok extends SbBlokData {
+  clients: string;
+  component: "clientsList";
+  heading: string;
+}
+
+export interface ContactItemBlok extends SbBlokData {
+  component: "contactItem";
+  email: string;
+  label: string;
+}
+
+export interface ContactListBlok extends SbBlokData {
+  component: "contactList";
+  heading: string;
+  items: ContactItemBlok[];
+}

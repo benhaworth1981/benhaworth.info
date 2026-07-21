@@ -1,0 +1,47 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import StoryblokComponent from "@storyblok/astro/StoryblokComponent.astro";
+import type { ColumnsSectionBlok } from "@/types";
+
+interface Props {
+  blok: ColumnsSectionBlok;
+}
+
+const { blok } = Astro.props;
+---
+
+<section class="columns" {...storyblokEditable(blok)}>
+  {blok.columns?.map((column) => (
+      <div class="columns__col" data-reveal>
+        <StoryblokComponent blok={column} />
+      </div>
+    ))}
+</section>
+
+<style>
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 40px;
+    align-items: start;
+    padding: 25px 25px 120px;
+  }
+
+  .columns__col {
+    max-width: 310px;
+  }
+
+  @media (max-width: 1023px) {
+    .columns {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px 40px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .columns {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+  }
+</style>

@@ -1,0 +1,183 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import { aspectRatio, parseDimensions, resized, srcset } from "@/lib/image";
+import { getStories } from "@/services/storyblok/get-stories";
+import type { ProjectContent, ProjectStory, WorksGridBlok } from "@/types";
+
+interface Props {
+  blok: WorksGridBlok;
+}
+
+const { blok } = Astro.props;
+
+const projects = await getStories<ProjectContent>({
+  sort_by: "position:asc",
+  starts_with: "works/",
+});
+
+// Deterministic horizontal nudges echo the mock's organic placement without
+// randomness (stable across renders / view transitions).
+const OFFSETS = [0, 22, -14, 10, -24, 16] as const;
+
+const captionLines = (description: string) =>
+  description.split("\n").filter((line) => line.trim().length > 0);
+
+const altFor = (project: ProjectStory) =>
+  project.content.cover.alt || project.content.title;
+---
+
+<section class="works" {...storyblokEditable(blok)}>
+  {blok.heading && <h1 class="sr-only">{blok.heading}</h1>}
+  <ul class="works__grid">
+    {projects.map((project, index) => {
+        const { content } = project;
+        const ratio = aspectRatio(content.cover.filename);
+        const dims = parseDimensions(content.cover.filename);
+        const offset = OFFSETS[index % OFFSETS.length];
+        return (
+          <li class="works__cell" data-size={content.size}>
+            <a class="works__link" href={`/${project.full_slug}`}>
+              <div class="works__caption" data-reveal>
+                <p class="works__title">
+                  {content.title} — {content.year}
+                </p>
+                {captionLines(content.description).map((line) => (
+                  <p class="works__desc">{line}</p>
+                ))}
+              </div>
+              <div
+                class="works__media"
+                data-reveal
+                style={`aspect-ratio:${ratio};transform:translateX(${offset}px)`}
+              >
+                <img
+                  alt={altFor(project)}
+                  decoding="async"
+                  height={dims?.height}
+                  loading={index < 3 ? "eager" : "lazy"}
+                  sizes="(min-width:1024px) 28vw, (min-width:768px) 44vw, 88vw"
+                  src={resized(content.cover.filename, 800)}
+                  srcset={srcset(content.cover.filename)}
+                  width={dims?.width}
+                />
+              </div>
+            </a>
+          </li>
+        );
+      })}
+  </ul>
+</section>
+
+<style>
+  .works {
+    padding: 96px 50px 160px;
+  }
+
+  .works__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 130px;
+    column-gap: 48px;
+    align-items: start;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .works__link {
+    display: block;
+  }
+
+  .works__caption {
+    max-width: 260px;
+    /* Fixed height so images start at the same y across a row / band. */
+    min-height: 72px;
+    margin-bottom: 96px;
+  }
+
+  .works__title {
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .works__desc {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .works__media {
+    width: 100%;
+    overflow: hidden;
+    background: #f4f4f4;
+    transition: opacity 0.4s ease;
+    will-change: opacity, transform;
+  }
+
+  .works__media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .works__link:hover .works__media {
+    opacity: 0.85;
+  }
+
+  /* Size options create the editorial scatter (width within the track). */
+  .works__cell[data-size="small"] .works__media {
+    width: 60%;
+  }
+
+  .works__cell[data-size="medium"] .works__media {
+    width: 82%;
+  }
+
+  .works__cell[data-size="large"] .works__media,
+  .works__cell[data-size="wide"] .works__media {
+    width: 100%;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    white-space: nowrap;
+    border: 0;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  @media (max-width: 1023px) {
+    .works {
+      padding: 80px 32px 140px;
+    }
+
+    .works__grid {
+      grid-template-columns: repeat(2, 1fr);
+      row-gap: 96px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .works {
+      padding: 64px 16px 120px;
+    }
+
+    .works__grid {
+      grid-template-columns: 1fr;
+      row-gap: 72px;
+    }
+
+    .works__caption {
+      min-height: 0;
+      margin-bottom: 48px;
+    }
+
+    .works__cell[data-size] .works__media {
+      width: 100%;
+    }
+  }
+</style>

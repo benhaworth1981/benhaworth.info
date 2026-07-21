@@ -1,0 +1,24 @@
+---
+import { getLiveStory } from "@storyblok/astro";
+import StoryblokComponent from "@storyblok/astro/StoryblokComponent.astro";
+import { getStory } from "@/services/storyblok/get-story";
+
+const slug = Astro.params.slug ?? "home";
+
+// getLiveStory serves Visual-Editor previews; falls back to the CDN fetch.
+const live = await getLiveStory(Astro);
+const story = live ?? (await getStory(slug));
+
+if (!story) {
+  return Astro.rewrite("/404");
+}
+
+// page-type stories carry a human title (About / Contact); home and projects
+// derive their titles elsewhere.
+const title =
+  story.content.component === "page" && story.slug !== "home"
+    ? story.name
+    : undefined;
+---
+
+<StoryblokComponent blok={story.content} title={title} />

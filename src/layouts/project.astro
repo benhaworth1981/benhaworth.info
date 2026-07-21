@@ -1,0 +1,210 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import Base from "@/layouts/base.astro";
+import {
+  aspectRatio,
+  isVideo,
+  parseDimensions,
+  resized,
+  srcset,
+} from "@/lib/image";
+import type { ProjectContent } from "@/types";
+
+interface Props {
+  blok: ProjectContent;
+}
+
+const { blok } = Astro.props;
+const items = blok.gallery ?? [];
+const total = items.length;
+
+const descriptionLines = blok.description
+  .split("\n")
+  .filter((line) => line.trim().length > 0);
+
+const creditsText =
+  typeof blok.credits === "string" && blok.credits.trim().length > 0
+    ? blok.credits
+    : null;
+---
+
+<Base activePath="/" showNav={false} title={blok.title}>
+  <a class="back" href="/">Back</a>
+
+  <div class="film" data-filmstrip {...storyblokEditable(blok)}>
+    <div class="film__track" data-filmstrip-track>
+      {items.map((item, index) => {
+          const { media } = item;
+          const ratio = aspectRatio(media.filename);
+          const dims = parseDimensions(media.filename);
+          return (
+            <figure class="film__item">
+              <div class="film__media" style={`aspect-ratio:${ratio}`}>
+                {isVideo(media) ? (
+                  <video
+                    autoplay
+                    loop
+                    muted
+                    playsinline
+                    src={media.filename}
+                  />
+                ) : (
+                  <img
+                    alt={item.caption || blok.title}
+                    decoding="async"
+                    height={dims?.height}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    sizes="70vh"
+                    src={resized(media.filename, 1200)}
+                    srcset={srcset(media.filename)}
+                    width={dims?.width}
+                  />
+                )}
+              </div>
+              <figcaption class="film__cap">
+                <span class="film__cap-title">{item.caption}</span>
+                <span class="film__cap-index">
+                  {index + 1} - {total}
+                </span>
+              </figcaption>
+            </figure>
+          );
+        })}
+    </div>
+  </div>
+
+  <button class="info-toggle" data-info-toggle type="button">
+    Project info
+  </button>
+
+  <div aria-hidden="true" class="info-panel" data-info-panel>
+    <div class="info-panel__inner">
+      <p class="info-panel__title">{blok.title} — {blok.year}</p>
+      {descriptionLines.map((line) => <p class="info-panel__desc">{line}</p>)}
+      {creditsText && <p class="info-panel__credits">{creditsText}</p>}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .back {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    z-index: 40;
+    color: var(--color-ink);
+    transform: translateX(-50%);
+    transition: opacity 0.3s ease;
+  }
+
+  .back:hover {
+    opacity: 0.55;
+  }
+
+  .film {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .film__track {
+    display: flex;
+    gap: 90px;
+    align-items: center;
+    padding: 0 max(50px, 10vw);
+    will-change: transform;
+  }
+
+  .film__item {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+
+  .film__media {
+    height: 70vh;
+    overflow: hidden;
+    background: #f4f4f4;
+  }
+
+  .film__media img,
+  .film__media video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .film__cap {
+    display: flex;
+    flex-direction: column;
+    max-width: 260px;
+    margin-top: 12px;
+  }
+
+  .film__cap-title {
+    color: var(--color-ink);
+  }
+
+  .film__cap-index {
+    color: var(--color-muted);
+  }
+
+  .info-toggle {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 40;
+    padding: 0;
+    font: inherit;
+    color: var(--color-ink);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    transform: translateX(-50%);
+    transition: opacity 0.3s ease;
+  }
+
+  .info-toggle:hover {
+    opacity: 0.55;
+  }
+
+  .info-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: #ffffff;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .info-panel.is-open {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  .info-panel__inner {
+    max-width: 320px;
+  }
+
+  .info-panel__title {
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .info-panel__desc,
+  .info-panel__credits {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .info-panel__credits {
+    margin-top: 16px;
+    white-space: pre-line;
+  }
+</style>

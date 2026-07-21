@@ -1,0 +1,49 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import type { ServicesListBlok } from "@/types";
+
+interface Props {
+  blok: ServicesListBlok;
+}
+
+const { blok } = Astro.props;
+---
+
+<div class="services" {...storyblokEditable(blok)}>
+  <p class="services__heading">{blok.heading}</p>
+  <div class="services__items">
+    {blok.items?.map((item) => (
+        <div class="services__item">
+          <p class="services__title">{item.title}</p>
+          <p class="services__desc">{item.description}</p>
+        </div>
+      ))}
+  </div>
+</div>
+
+<style>
+  .services__heading {
+    margin: 0 0 16px;
+    color: var(--color-ink);
+  }
+
+  .services__items {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .services__item {
+    margin: 0;
+  }
+
+  .services__title {
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .services__desc {
+    margin: 0;
+    color: var(--color-ink);
+  }
+</style>

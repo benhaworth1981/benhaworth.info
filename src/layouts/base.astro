@@ -1,0 +1,100 @@
+---
+import { ClientRouter } from "astro:transitions";
+import { getGlobals } from "@/services/storyblok/get-globals";
+import "@/styles/global.css";
+
+interface Props {
+  /** Which nav link should read as active; defaults to the current path. */
+  activePath?: string;
+  description?: string;
+  /** Project pages hide the site nav in favour of their own controls. */
+  showNav?: boolean;
+  title?: string;
+}
+
+const { title, description, activePath, showNav = true } = Astro.props;
+const globals = await getGlobals();
+
+const pageTitle = title
+  ? `${title} — ${globals.site_title}`
+  : globals.site_title;
+const metaDescription = description ?? globals.seo_description;
+
+const normalize = (path: string) =>
+  path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+const current = normalize(activePath ?? Astro.url.pathname);
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <meta content={Astro.generator} name="generator">
+    <link href="/favicon.svg" rel="icon" type="image/svg+xml">
+    <link href="/favicon.ico" rel="icon">
+    <title>{pageTitle}</title>
+    <meta content={metaDescription} name="description">
+    <meta content={pageTitle} property="og:title">
+    <meta content={metaDescription} property="og:description">
+    <meta content="website" property="og:type">
+    <meta content="summary" name="twitter:card">
+    <script data-astro-rerun is:inline>
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("has-motion");
+      }
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <main>
+      <slot />
+    </main>
+
+    {showNav && globals.nav.length > 0 && (
+        <nav aria-label="Primary" class="site-nav">
+          {globals.nav.map((item) => {
+            const isActive = normalize(item.link) === current;
+            return isActive ? (
+              <span aria-current="page" class="site-nav__link site-nav__link--active">
+                {item.label}
+              </span>
+            ) : (
+              <a class="site-nav__link" href={item.link}>
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+      )}
+
+    <script>
+      import "@/scripts/index.ts";
+    </script>
+
+    <style>
+      .site-nav {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        z-index: 50;
+        display: flex;
+        gap: 2.25rem;
+        transform: translateX(-50%);
+      }
+
+      .site-nav__link {
+        color: var(--color-ink);
+        transition: opacity 0.3s ease;
+      }
+
+      .site-nav__link:hover {
+        opacity: 0.55;
+      }
+
+      .site-nav__link--active {
+        color: var(--color-active);
+        cursor: default;
+      }
+    </style>
+  </body>
+</html>

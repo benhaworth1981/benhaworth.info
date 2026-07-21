@@ -1,0 +1,65 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import { getGlobals } from "@/services/storyblok/get-globals";
+import type { AboutIntroBlok } from "@/types";
+
+interface Props {
+  blok: AboutIntroBlok;
+}
+
+const { blok } = Astro.props;
+const globals = await getGlobals();
+const location = globals.location_label;
+
+// Server-rendered seed so there is no empty flash; the client script keeps it ticking.
+const MONTHS = [
+  "JANUARY",
+  "FEBRUARY",
+  "MARCH",
+  "APRIL",
+  "MAY",
+  "JUNE",
+  "JULY",
+  "AUGUST",
+  "SEPTEMBER",
+  "OCTOBER",
+  "NOVEMBER",
+  "DECEMBER",
+];
+const now = new Date();
+const pad = (value: number) => String(value).padStart(2, "0");
+const dateSeed = `${MONTHS[now.getMonth()]} ${now.getDate()}`;
+const timeSeed = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+---
+
+<div class="intro" {...storyblokEditable(blok)}>
+  {blok.show_clock && (
+      <p class="intro__clock" data-clock>
+        <span data-clock-date>{dateSeed}</span>{" "}
+        <span>{location}</span>{" "}
+        <span data-clock-time>{timeSeed}</span>
+      </p>
+    )}
+  <div class="intro__body">
+    <p class="intro__name">{blok.name}</p>
+    <p class="intro__bio">{blok.bio}</p>
+  </div>
+</div>
+
+<style>
+  .intro__clock {
+    margin: 0 0 32px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+  }
+
+  .intro__name {
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .intro__bio {
+    margin: 0;
+    color: var(--color-ink);
+  }
+</style>

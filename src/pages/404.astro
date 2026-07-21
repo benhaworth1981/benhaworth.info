@@ -1,0 +1,21 @@
+---
+import Base from "@/layouts/base.astro";
+
+Astro.response.status = 404;
+---
+
+<Base title="Not found">
+  <section class="notfound">
+    <p>Page not found.</p>
+  </section>
+</Base>
+
+<style>
+  .notfound {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    color: var(--color-ink);
+  }
+</style>
