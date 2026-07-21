@@ -1,43 +1,52 @@
-# Astro Starter Kit: Minimal
+# benhaworth.info
+
+Portfolio site for Ben Haworth — Astro 7 (SSR) on Cloudflare Workers, content from
+Storyblok, motion with GSAP + Lenis. Design source: Figma (`benhaworth.info`);
+interaction reference: basora.info. The full design/motion/CMS specification is in
+[SPEC.md](./SPEC.md).
+
+## Develop
 
 ```sh
-pnpm create astro@latest -- --template minimal
+pnpm install
+pnpm dev          # http://localhost:4321 (astro dev runs as a daemon; `pnpm exec astro dev stop` to stop)
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+`.env` needs (see `.env.example`):
 
-## 🚀 Project Structure
+- `STORYBLOK_TOKEN` — delivery token for space 293915655803307 (EU)
+- `CONTENT_VERSION` — `draft` locally. The space is on the dev plan (3 publishes/day),
+  so all content currently lives as drafts; keep `draft` until the space is upgraded
+  and content is published.
 
-Inside of your Astro project, you'll see the following folders and files:
+Do not run `pnpm build` while the dev server is running — the workerd dev worker
+hangs until restarted.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+## Checks
+
+```sh
+pnpm build                 # production build (Cloudflare Workers)
+pnpm exec astro check      # types
+pnpm exec biome check .    # lint/format (ultracite)
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Content model (Storyblok)
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+- **`project`** (content type, stories under `works/`): title, year, description,
+  categories, cover, size (small/medium/large → grid render width), gallery
+  (`galleryItem[]`), credits. Grid order = story order in the Works folder.
+- **`page`** (content type): `body` blocks — `worksGrid` (auto-renders all
+  projects) and `columnsSection` (columns of `aboutIntro` / `servicesList` /
+  `clientsList` / `contactList`). Stories: `home`, `about`, `contact`.
+- **`globals/settings`**: site title, SEO description, nav items, clock location label.
 
-Any static assets, like images, can be placed in the `public/` directory.
+Component → Astro mapping lives in `astro.config.mjs`; each block renders from
+`src/components/<kebab-name>/index.astro`, content types from `src/layouts/`.
 
-## 🧞 Commands
+## Deploy (not yet wired)
 
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `pnpm install`             | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+`wrangler.jsonc` is configured for Cloudflare Workers (unified
+`@astrojs/cloudflare/entrypoints/server` entrypoint). When ready:
+`pnpm build && pnpm exec wrangler deploy`, with `STORYBLOK_TOKEN` and
+`CONTENT_VERSION=published` set via `wrangler secret` / vars — and rotate the
+delivery token first.
