@@ -1,6 +1,6 @@
 ---
 import { storyblokEditable } from "@storyblok/astro";
-import { aspectRatio, parseDimensions, resized, srcset } from "@/lib/image";
+import { isGif, isVideo, parseDimensions, resized, srcset } from "@/lib/image";
 import { getStories } from "@/services/storyblok/get-stories";
 import type { ProjectContent, ProjectStory, WorksGridBlok } from "@/types";
 
@@ -27,15 +27,28 @@ const altFor = (project: ProjectStory) =>
   project.content.cover.alt || project.content.title;
 
 // A "W:H" grid_aspect (seeded from the Figma frame) crops the cell to that
-// ratio (object-fit: cover). Empty/malformed falls back to the natural ratio,
-// so the container always reserves space (zero CLS) either way.
+// ratio (object-fit: cover). Empty/malformed falls back to the natural ratio
+// parsed from the asset URL; video/GIF URLs often carry no WxH, so those fall
+// back further to a portrait default. Either way the box always reserves space
+// (zero CLS) and never collapses.
 const GRID_ASPECT_RE = /^\d+(\.\d+)?:\d+(\.\d+)?$/;
-const aspectCss = (content: ProjectContent, naturalRatio: number) => {
+const DEFAULT_ASPECT = "4 / 5";
+const aspectCss = (content: ProjectContent) => {
   const value = content.grid_aspect?.trim();
-  return value && GRID_ASPECT_RE.test(value)
-    ? value.replace(":", " / ")
-    : String(naturalRatio);
+  if (value && GRID_ASPECT_RE.test(value)) {
+    return value.replace(":", " / ");
+  }
+  const dims = parseDimensions(content.cover.filename);
+  return dims ? String(dims.width / dims.height) : DEFAULT_ASPECT;
 };
+
+// A project is worth navigating to only when it has detail content beyond the
+// thumbnail: a real gallery, credits, or dedicated info copy. Otherwise the
+// column renders as a plain <div> (no link, no hover dim).
+const isClickable = (content: ProjectContent) =>
+  (content.gallery?.length ?? 0) > 1 ||
+  (content.credits?.content?.length ?? 0) > 0 ||
+  (content.info?.trim().length ?? 0) > 0;
 ---
 
 <section class="works" data-works-strip {...storyblokEditable(blok)}>
@@ -43,23 +56,30 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
   <ul class="works__track" data-works-track>
     {[...projects, ...projects].map((project, index) => {
         const { content } = project;
-        const ratio = aspectRatio(content.cover.filename);
         const dims = parseDimensions(content.cover.filename);
         const isClone = index >= projects.length;
+        const clickable = isClickable(content);
+        // A non-clickable column drops the anchor for a div with identical
+        // layout classes (no navigation, no hover dim, default cursor).
+        const LinkTag = clickable ? "a" : "div";
         // Clone links are removed from the a11y tree and the tab order so the
         // duplicated copy adds no extra tab stops or screen-reader announcements.
         const cloneAttrs = isClone
           ? { "aria-hidden": true, tabindex: -1 }
           : {};
+        // "hover" plays only on interaction; "loop" (or undefined) autoplays.
+        const playback = content.cover_playback ?? "loop";
+        const video = isVideo(content.cover);
+        const gif = !video && isGif(content.cover);
         return (
           <li
             class="works__col"
             data-clone={isClone ? "" : undefined}
             data-size={content.size}
           >
-            <a
+            <LinkTag
               class="works__link"
-              href={`/${project.full_slug}`}
+              href={clickable ? `/${project.full_slug}` : undefined}
               {...cloneAttrs}
             >
               <div class="works__caption" data-reveal>
@@ -74,21 +94,48 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
                 <div
                   class="works__media"
                   data-reveal
-                  style={`aspect-ratio:${aspectCss(content, ratio)}`}
+                  style={`aspect-ratio:${aspectCss(content)}`}
                 >
-                  <img
-                    alt={altFor(project)}
-                    decoding="async"
-                    height={dims?.height}
-                    loading={index < 3 ? "eager" : "lazy"}
-                    sizes="(min-width:1024px) 40vw, (min-width:768px) 60vw, 90vw"
-                    src={resized(content.cover.filename, 800)}
-                    srcset={srcset(content.cover.filename)}
-                    width={dims?.width}
-                  />
+                  {video && (
+                    <video
+                      autoplay={playback === "loop"}
+                      data-cover-hover={playback === "hover" ? "" : undefined}
+                      data-cover-loop={playback === "loop" ? "" : undefined}
+                      loop
+                      muted
+                      playsinline
+                      preload="metadata"
+                      src={content.cover.filename}
+                    />
+                  )}
+                  {gif && (
+                    // Raw filename only: /m/ transforms can return a still, and a
+                    // srcset would kill the animation. Hover mode can't pause a
+                    // GIF, so GIF covers always loop regardless of cover_playback.
+                    <img
+                      alt={altFor(project)}
+                      decoding="async"
+                      height={dims?.height}
+                      loading={index < 3 ? "eager" : "lazy"}
+                      src={content.cover.filename}
+                      width={dims?.width}
+                    />
+                  )}
+                  {!(video || gif) && (
+                    <img
+                      alt={altFor(project)}
+                      decoding="async"
+                      height={dims?.height}
+                      loading={index < 3 ? "eager" : "lazy"}
+                      sizes="(min-width:1024px) 40vw, (min-width:768px) 60vw, 90vw"
+                      src={resized(content.cover.filename, 800)}
+                      srcset={srcset(content.cover.filename)}
+                      width={dims?.width}
+                    />
+                  )}
                 </div>
               </div>
-            </a>
+            </LinkTag>
           </li>
         );
       })}
@@ -143,14 +190,16 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
     will-change: opacity, transform;
   }
 
-  .works__media img {
+  .works__media img,
+  .works__media video {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  .works__link:hover .works__media {
+  /* Hover dim only on real links — non-clickable columns are static. */
+  a.works__link:hover .works__media {
     opacity: 0.85;
   }
 

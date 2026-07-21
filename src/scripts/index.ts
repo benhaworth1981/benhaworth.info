@@ -3,6 +3,7 @@ import { setupClock } from "./clock";
 import { setupFilmstrip } from "./filmstrip";
 import { setupScroll } from "./motion";
 import { setupProjectInfo } from "./project-info";
+import { setupWorksCovers } from "./works-covers";
 import { setupWorksStrip } from "./works-strip";
 
 const prefersReducedMotion = () =>
@@ -28,6 +29,7 @@ const setup = () => {
     cleanups.push(setupProjectInfo());
   } else if (isWorksStrip) {
     cleanups.push(setupWorksStrip(reduced));
+    cleanups.push(setupWorksCovers(reduced));
   } else {
     cleanups.push(setupScroll(reduced));
   }

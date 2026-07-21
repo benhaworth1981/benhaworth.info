@@ -43,3 +43,10 @@ export function srcset(filename: string): string {
 export function isVideo(asset: StoryblokAsset): boolean {
   return VIDEO_RE.test(asset.filename ?? "");
 }
+
+const GIF_RE = /\.gif$/i;
+
+/** True when the asset is an animated GIF (rendered raw, never image-service transformed). */
+export function isGif(asset: StoryblokAsset): boolean {
+  return GIF_RE.test(asset.filename ?? "");
+}

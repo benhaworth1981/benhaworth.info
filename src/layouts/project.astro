@@ -18,7 +18,10 @@ const { blok } = Astro.props;
 const items = blok.gallery ?? [];
 const total = items.length;
 
-const descriptionLines = blok.description
+// Drawer copy is the dedicated `info` field when set, else the grid caption
+// `description` (which stays separately editable and still drives the caption).
+const drawerText = blok.info?.trim() ? blok.info : blok.description;
+const drawerLines = drawerText
   .split("\n")
   .filter((line) => line.trim().length > 0);
 
@@ -91,7 +94,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     <div class="info-drawer__inner">
       <div class="info-drawer__text">
         <p class="info-drawer__title">{blok.title} — {blok.year}</p>
-        {descriptionLines.map((line) => <p class="info-drawer__desc">{line}</p>)}
+        {drawerLines.map((line) => <p class="info-drawer__desc">{line}</p>)}
       </div>
       {creditsHtml && (
         <div class="info-drawer__credits" set:html={creditsHtml} />

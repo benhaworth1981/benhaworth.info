@@ -32,9 +32,14 @@ pnpm exec biome check .    # lint/format (ultracite)
 
 ## Content model (Storyblok)
 
-- **`project`** (content type, stories under `works/`): title, year, description,
-  categories, cover, size (small/medium/large → grid render width), gallery
-  (`galleryItem[]`), credits. Grid order = story order in the Works folder.
+- **`project`** (content type, stories under `works/`): title, year, description
+  (grid caption), info (Project-info drawer copy; empty = reuse description),
+  categories, cover (image, **MP4 or GIF**), cover_playback (`loop` = always
+  playing, `hover` = plays on hover; GIFs always loop), size (small/medium/large
+  → grid render width), grid_aspect (`W:H` crop), gallery (`galleryItem[]`),
+  credits. Grid order = story order in the Works folder. A project with nothing
+  beyond its thumbnail (single gallery item, no info, no credits) renders
+  **without** a click-through link. See MOTION STUDY 01/02 for video demos.
 - **`page`** (content type): `body` blocks — `worksGrid` (auto-renders all
   projects) and `columnsSection` (columns of `aboutIntro` / `servicesList` /
   `clientsList` / `contactList`). Stories: `home`, `about`, `contact`.

@@ -44,12 +44,16 @@ export interface ProjectContent extends SbBlokData {
   categories: string[];
   component: "project";
   cover: StoryblokAsset;
+  /** How a video/GIF cover behaves in the works strip. Absent on older stories. */
+  cover_playback?: "loop" | "hover";
   /** Optional richtext; Storyblok may send an empty doc ({content: []}) when unset. */
   credits?: SbRichTextDoc;
   description: string;
   gallery: GalleryItemBlok[];
   /** Optional "W:H" (e.g. "558:691") — crops the grid cell to this ratio. */
   grid_aspect?: string;
+  /** Dedicated Project-info drawer copy; empty/undefined falls back to description. */
+  info?: string;
   size: ProjectSize;
   title: string;
   year: string;

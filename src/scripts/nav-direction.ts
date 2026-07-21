@@ -33,7 +33,8 @@ let currentChrome = "same";
 
 type NavEvent = Event & { from?: URL; to?: URL };
 
-const isProject = (pathname: string) => /^\/works\/.+/.test(pathname);
+const PROJECT_PATH_RE = /^\/works\/.+/;
+const isProject = (pathname: string) => PROJECT_PATH_RE.test(pathname);
 
 const compute = (event: NavEvent) => {
   if (event.from && event.to) {
