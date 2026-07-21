@@ -10,6 +10,11 @@ interface Props {
 
 const { blok } = Astro.props;
 
+// Rendered twice for the endless desktop loop (basora): the scroller wraps its
+// translate modulo one copy's width, so a second identical copy fills the seam.
+// The clones are aria-hidden with tabindex=-1 links (no duplicate tab stops or
+// announcements) and hidden on mobile, where the list stays finite and never
+// loops. Order matches the single-copy render exactly.
 const projects = await getStories<ProjectContent>({
   sort_by: "position:asc",
   starts_with: "works/",
@@ -36,13 +41,27 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
 <section class="works" data-works-strip {...storyblokEditable(blok)}>
   {blok.heading && <h1 class="sr-only">{blok.heading}</h1>}
   <ul class="works__track" data-works-track>
-    {projects.map((project, index) => {
+    {[...projects, ...projects].map((project, index) => {
         const { content } = project;
         const ratio = aspectRatio(content.cover.filename);
         const dims = parseDimensions(content.cover.filename);
+        const isClone = index >= projects.length;
+        // Clone links are removed from the a11y tree and the tab order so the
+        // duplicated copy adds no extra tab stops or screen-reader announcements.
+        const cloneAttrs = isClone
+          ? { "aria-hidden": true, tabindex: -1 }
+          : {};
         return (
-          <li class="works__col" data-size={content.size}>
-            <a class="works__link" href={`/${project.full_slug}`}>
+          <li
+            class="works__col"
+            data-clone={isClone ? "" : undefined}
+            data-size={content.size}
+          >
+            <a
+              class="works__link"
+              href={`/${project.full_slug}`}
+              {...cloneAttrs}
+            >
               <div class="works__caption" data-reveal>
                 <p class="works__title">
                   {content.title} — {content.year}
@@ -93,6 +112,12 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
 
   .works__link {
     display: block;
+  }
+
+  /* Mobile/tablet list is finite and never loops — hide the loop clones so the
+     vertical list is unchanged (they only exist to fill the desktop wrap seam). */
+  .works__col[data-clone] {
+    display: none;
   }
 
   .works__caption {
@@ -166,6 +191,11 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
     .works__col {
       flex: 0 0 clamp(560px, 46vw, 720px);
       height: 100dvh;
+    }
+
+    /* Desktop shows both copies so the endless loop has no seam. */
+    .works__col[data-clone] {
+      display: block;
     }
 
     .works__link {

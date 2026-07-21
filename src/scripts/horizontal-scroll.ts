@@ -5,6 +5,22 @@ interface Options {
   keyStep?: number;
   /** Lerp factor per frame (basora feel ≈ 0.1). */
   lerp?: number;
+  /**
+   * Endless loop mode (basora home strip). When true the target is never
+   * clamped and the applied translate wraps modulo `loopWidth`, so scrolling
+   * past the last column seamlessly continues with the first in both
+   * directions. The track MUST render two identical copies of the content for
+   * the wrap to be seam-invisible. Defaults to false so the filmstrip keeps its
+   * finite, clamped behaviour.
+   */
+  loop?: boolean;
+  /**
+   * Getter for the width of ONE content copy including its trailing gap, i.e.
+   * the horizontal period. A getter (not a value) so callers can recompute it
+   * on resize / image load without rebuilding the scroller. Only consulted in
+   * loop mode.
+   */
+  loopWidth?: () => number;
 }
 
 /**
@@ -22,11 +38,16 @@ export function createHorizontalScroll(
 ): () => void {
   const lerp = options.lerp ?? 0.1;
   const keyStep = options.keyStep ?? 320;
+  const loop = options.loop ?? false;
+  const { loopWidth } = options;
 
   let target = 0;
   let current = 0;
   const maxScroll = () => Math.max(0, track.scrollWidth - window.innerWidth);
-  const clamp = (value: number) => Math.min(maxScroll(), Math.max(0, value));
+  // Loop mode is unbounded — the wrap happens on the applied translate, not the
+  // target; a finite scroller stays clamped to its extents.
+  const clamp = (value: number) =>
+    loop ? value : Math.min(maxScroll(), Math.max(0, value));
 
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
@@ -72,7 +93,31 @@ export function createHorizontalScroll(
 
   const tick = () => {
     current += (target - current) * lerp;
-    track.style.transform = `translate3d(${-current}px,0,0)`;
+
+    let applied = current;
+    if (loop) {
+      const width = loopWidth?.() ?? 0;
+      if (width > 0) {
+        // Keep the running values bounded to one period while idle so they
+        // never drift into float-precision territory over a long session.
+        // Shifting current and target by the same multiple leaves the lerp
+        // delta untouched; we skip it mid-drag so pointer maths stays valid.
+        if (!dragging) {
+          const shift = Math.floor(current / width) * width;
+          if (shift !== 0) {
+            current -= shift;
+            target -= shift;
+          }
+        }
+        // Seam-invisible wrap: with two identical copies, the window
+        // [applied, applied + viewport) is always contiguous real content, and
+        // position `width` shows the same pixels as position 0 (the copy
+        // boundary). The double-mod keeps negative travel wrapping correctly.
+        applied = ((current % width) + width) % width;
+      }
+    }
+
+    track.style.transform = `translate3d(${-applied}px,0,0)`;
   };
   gsap.ticker.add(tick);
 

@@ -57,14 +57,53 @@ function buildDesktop(
   reduced: boolean
 ): () => void {
   if (reduced) {
-    // Native horizontal scroll — no lerp, content already visible.
+    // Native horizontal scroll — no lerp, content already visible. A native
+    // overflow scroller cannot loop (there is no way to wrap its scrollLeft),
+    // so the reduced-motion desktop fallback stays finite/clamped by design.
     strip.style.overflowX = "auto";
     return () => {
       strip.style.overflowX = "";
     };
   }
 
-  const scrollCleanup = createHorizontalScroll(strip, track, { lerp: 0.1 });
+  // loopWidth = the horizontal period = distance from the first column of copy 1
+  // to the first column of copy 2 (= one copy's width including any trailing
+  // gap). Measured from layout rather than assumed because column widths track
+  // the 46vw clamp and the aspect-ratio image boxes; a wrong width would show a
+  // visible jump at the seam. Cached and recomputed on resize / image load (see
+  // below) so the per-frame scroller getter never forces a reflow.
+  const columns = Array.from(
+    track.querySelectorAll<HTMLElement>(".works__col")
+  );
+  let loopWidth = 0;
+  const measureLoopWidth = () => {
+    const half = columns.length / 2;
+    const [first] = columns;
+    const second = columns[half];
+    if (first && second) {
+      loopWidth = second.offsetLeft - first.offsetLeft;
+    }
+  };
+  measureLoopWidth();
+
+  const scrollCleanup = createHorizontalScroll(strip, track, {
+    lerp: 0.1,
+    loop: true,
+    loopWidth: () => loopWidth,
+  });
+
+  // Column widths settle with layout, fonts and images. A ResizeObserver on the
+  // track catches viewport/layout changes; image `load` handlers catch the
+  // aspect-ratio boxes resolving. Both just re-measure the cached period.
+  const resizeObserver = new ResizeObserver(measureLoopWidth);
+  resizeObserver.observe(track);
+  const images = Array.from(track.querySelectorAll<HTMLImageElement>("img"));
+  const onImageLoad = () => measureLoopWidth();
+  for (const img of images) {
+    if (!img.complete) {
+      img.addEventListener("load", onImageLoad);
+    }
+  }
 
   const reveals = Array.from(
     strip.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)
@@ -95,6 +134,10 @@ function buildDesktop(
   }
 
   return () => {
+    resizeObserver.disconnect();
+    for (const img of images) {
+      img.removeEventListener("load", onImageLoad);
+    }
     observer.disconnect();
     scrollCleanup();
     gsap.set(reveals, { clearProps: "all" });
