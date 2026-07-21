@@ -24,6 +24,17 @@ const captionLines = (description: string) =>
 
 const altFor = (project: ProjectStory) =>
   project.content.cover.alt || project.content.title;
+
+// A "W:H" grid_aspect (seeded from the Figma frame) crops the cell to that
+// ratio (object-fit: cover). Empty/malformed falls back to the natural ratio,
+// so the container always reserves space (zero CLS) either way.
+const GRID_ASPECT_RE = /^\d+(\.\d+)?:\d+(\.\d+)?$/;
+const aspectCss = (content: ProjectContent, naturalRatio: number) => {
+  const value = content.grid_aspect?.trim();
+  return value && GRID_ASPECT_RE.test(value)
+    ? value.replace(":", " / ")
+    : String(naturalRatio);
+};
 ---
 
 <section class="works" {...storyblokEditable(blok)}>
@@ -48,7 +59,7 @@ const altFor = (project: ProjectStory) =>
               <div
                 class="works__media"
                 data-reveal
-                style={`aspect-ratio:${ratio};transform:translateX(${offset}px)`}
+                style={`aspect-ratio:${aspectCss(content, ratio)};transform:translateX(${offset}px)`}
               >
                 <img
                   alt={altFor(project)}

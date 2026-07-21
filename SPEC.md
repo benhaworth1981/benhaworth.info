@@ -34,30 +34,38 @@ https://basora.info (studied 2026-07-21).
 
 ## Pages
 
-### 1. Home = Works grid (`/`, story `home`)
+### 1. Home = Works strip (`/`, story `home`) — HORIZONTAL scroll on desktop
 
-Figma frames: 37:2710 (desktop 2093w), 2024:243 (wide 1737w), 2024:154 (mobile 606w).
+Figma frames give the per-column composition (caption block + image sizes):
+37:2710 (desktop), 2024:154 (mobile). Motion reference: basora.info/works and
+Sam's screen recording (studied frame-by-frame 2026-07-21) — the works page is
+a full-viewport HORIZONTAL scroller, not a vertical grid.
 
-- 3-column grid on desktop (columns start at x=50/702/1413 of 2093 → ~33% tracks,
-  50px outer margins), 1 column on mobile (~16px margins), 2 columns tablet.
-- Vertical rhythm: "bands" ~980px tall in the mock. Each cell in a band:
-  caption block at band top, image below (caption→image gap ~120px in mock; use
-  a consistent ~96–128px so captions align across a row while images vary).
-- Images: natural aspect ratios, varying sizes (450–575px wide of a ~650 track;
-  some square 500×500, some portrait ~540×685, one small landscape 435×261).
-  Renders should respect the CMS `size` option (see schema) — sizes create the
-  editorial scatter. Small deterministic left/right offsets (e.g. by index)
-  echo the mock's organic placement. Never crop to uniform tiles.
-- Whole cell (caption + image) links to the project page `/works/<slug>`.
-- 18 seed projects exist in the CMS in Figma order (column-major band fill:
-  band 1 = De Mamiel, Nike Vomero 17, TNF x Yinka Ilori; band 2 = Rapha Explore,
-  Nike Airzoom, Kobe 8 Protro; …).
+Desktop (≥1024px):
+- One viewport-height strip, no vertical scroll. Each project is a full-height
+  column ~660px wide (basora uses 750px at 1280 — roughly half the viewport;
+  ~46vw capped 560–720px works).
+- Column anatomy (matches Figma cells): caption block (title — year, black;
+  description #3d3d3d) at a fixed top line (~25px from top, left-aligned within
+  the column, max-width ~280px); image vertically centered in the remaining
+  space below, sized per `size` + cropped per `grid_aspect` (W:H) with
+  object-fit cover. Varying image widths within the column create the rhythm.
+- Vertical wheel/trackpad input drives horizontal travel with smooth lerp
+  (~0.1, basora feel), plus native horizontal pan, drag, and arrow keys.
+  Clamp at both ends. No scrollbar chrome.
+- Columns fade/slide in (opacity 0→1, x +40→0) as they enter the viewport.
+- Whole column (caption + image) links to `/works/<slug>`. Hover: subtle.
+- Fixed bottom-center nav unchanged.
+- Project order = story order (De Mamiel, Nike Vomero 17, TNF x Yinka Ilori, …).
 
-Motion (basora-inspired):
-- Lenis smooth scroll (lerp ~0.1) driving the page; GSAP ticker integration.
-- On load & on scroll-into-view: images reveal — opacity 0→1 + y 40px→0,
-  ~0.9s power2.out, small stagger within a row. Captions fade in slightly ahead.
-- Image hover: gentle opacity 0.85 or scale 1.015 over 0.4s — pick one, subtle.
+Mobile/tablet (<1024px): vertical single column exactly per Figma mobile frame
+2024:154 — caption above image, ~16px margins, Lenis vertical smooth scroll,
+reveal on enter.
+
+Page transition (from video): navigating works ↔ project slides vertically —
+the incoming page rises from the bottom (~0.5s power2 curve) while the outgoing
+sits beneath; other routes cross-fade. Implement with Astro view-transition CSS
+(named animations), falling back to cross-fade where unsupported.
 
 ### 2. Project detail (`/works/[slug]`, `project` content type)
 

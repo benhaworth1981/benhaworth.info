@@ -47,6 +47,8 @@ export interface ProjectContent extends SbBlokData {
   credits?: string;
   description: string;
   gallery: GalleryItemBlok[];
+  /** Optional "W:H" (e.g. "558:691") — crops the grid cell to this ratio. */
+  grid_aspect?: string;
   size: ProjectSize;
   title: string;
   year: string;
