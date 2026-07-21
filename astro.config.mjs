@@ -5,20 +5,31 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import { loadEnv } from "vite";
 
-const { STORYBLOK_TOKEN, SITE_URL } = loadEnv(
+const { STORYBLOK_TOKEN, SITE_URL, STATIC_BUILD } = loadEnv(
   process.env.NODE_ENV ?? "development",
   process.cwd(),
   ""
 );
 
+// Static-export mode (`pnpm build:static`) bakes the current CMS content into a
+// fully static dist/ for drag-and-drop hosting. It drops the Cloudflare adapter
+// and switches Astro to prerender everything. The default (SSR / Workers) build
+// is left byte-for-byte unchanged.
+const isStatic = Boolean(STATIC_BUILD);
+
 // https://astro.build/config
 export default defineConfig({
-  adapter: cloudflare({
-    // @astrojs/cloudflare v14 reads the wrangler config directly (the old
-    // `platformProxy` option was removed); configPath points at it.
-    configPath: "wrangler.jsonc",
-    imageService: "cloudflare",
-  }),
+  // Omit the Cloudflare adapter entirely in static mode.
+  ...(isStatic
+    ? {}
+    : {
+        adapter: cloudflare({
+          // @astrojs/cloudflare v14 reads the wrangler config directly (the old
+          // `platformProxy` option was removed); configPath points at it.
+          configPath: "wrangler.jsonc",
+          imageService: "cloudflare",
+        }),
+      }),
   integrations: [
     storyblok({
       accessToken: STORYBLOK_TOKEN,
@@ -38,16 +49,25 @@ export default defineConfig({
         worksGrid: "components/works-grid/index",
       },
       enableFallbackComponent: true,
-      livePreview: true,
+      // Live preview relies on the SSR middleware injecting per-request preview
+      // payloads into locals; there is no request cycle in a static build, so
+      // keep it to the SSR path only.
+      livePreview: !isStatic,
     }),
   ],
-  output: "server",
+  output: isStatic ? "static" : "server",
   prefetch: {
     defaultStrategy: "hover",
     prefetchAll: true,
   },
   site: SITE_URL || "https://benhaworth.info",
   vite: {
+    // Expose the flag to app/middleware code as a compile-time constant so the
+    // static-only branches (getStaticPaths, live-preview guards) tree-shake out
+    // of the SSR build and vice-versa.
+    define: {
+      "import.meta.env.STATIC_BUILD": JSON.stringify(isStatic),
+    },
     plugins: [tailwindcss()],
   },
 });

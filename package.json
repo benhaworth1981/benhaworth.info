@@ -21,6 +21,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:static": "STATIC_BUILD=1 astro build",
     "preview": "astro preview",
     "astro": "astro",
     "generate-types": "wrangler types",

@@ -1,13 +1,47 @@
 ---
+import type { ISbStoryData } from "@storyblok/astro";
 import { getLiveStory } from "@storyblok/astro";
 import StoryblokComponent from "@storyblok/astro/StoryblokComponent.astro";
+import { getStories } from "@/services/storyblok/get-stories";
 import { getStory } from "@/services/storyblok/get-story";
 
-const slug = Astro.params.slug ?? "home";
+// Static-export mode prerenders every route, so a rest route needs an explicit
+// list of paths. In SSR (`output: "server"`) this route is rendered on demand
+// and Astro ignores getStaticPaths — we still gate the export to `undefined`
+// there so nothing about the SSR runtime path changes.
+export const getStaticPaths = import.meta.env.STATIC_BUILD
+  ? async () => {
+      // Plain-fetch services layer, per_page 100, draft version (see
+      // services/storyblok/version.ts). Enumerate the two content pages plus
+      // every project under works/.
+      const projects = await getStories<unknown>({
+        per_page: 100,
+        starts_with: "works/",
+      });
+      const paths: { params: { slug: string } }[] = [
+        { params: { slug: "about" } },
+        { params: { slug: "contact" } },
+      ];
+      for (const project of projects as ISbStoryData[]) {
+        // full_slug is e.g. "works/de-mamiel"; skip the folder start page.
+        if (project.is_startpage) {
+          continue;
+        }
+        paths.push({ params: { slug: project.full_slug } });
+      }
+      return paths;
+    }
+  : undefined;
 
-// getLiveStory serves Visual-Editor previews; falls back to the CDN fetch.
-const live = await getLiveStory(Astro);
-const story = live ?? (await getStory(slug));
+// The conditional getStaticPaths (undefined in SSR) collapses Astro's inferred
+// params type to `never`, so read the rest param through an explicit shape.
+const { slug } = Astro.params as { slug?: string };
+const routeSlug = slug ?? "home";
+
+// getLiveStory serves Visual-Editor previews from per-request locals; there is
+// no request cycle in a static build, so skip it and bake the CDN fetch.
+const live = import.meta.env.STATIC_BUILD ? null : await getLiveStory(Astro);
+const story = live ?? (await getStory(routeSlug));
 
 if (!story) {
   return Astro.rewrite("/404");

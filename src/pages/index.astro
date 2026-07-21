@@ -5,7 +5,8 @@ import { getStory } from "@/services/storyblok/get-story";
 
 // getLiveStory serves Visual-Editor previews (its locals type is compatible
 // with Cloudflare's Runtime, unlike getPayload); falls back to the CDN fetch.
-const live = await getLiveStory(Astro);
+// A static build has no request cycle, so skip straight to the CDN fetch.
+const live = import.meta.env.STATIC_BUILD ? null : await getLiveStory(Astro);
 const story = live ?? (await getStory("home"));
 
 if (!story) {
