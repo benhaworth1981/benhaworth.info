@@ -72,14 +72,20 @@ const current = normalize(activePath ?? Astro.url.pathname);
     </script>
 
     <style>
+      /* Full-width white bar pinned to the bottom edge: content scrolling
+               under it is masked by the white fill, keeping the links legible over
+               imagery. Links stay centered inside with the original gap. */
       .site-nav {
         position: fixed;
-        bottom: 24px;
-        left: 50%;
+        right: 0;
+        bottom: 0;
+        left: 0;
         z-index: 50;
         display: flex;
         gap: 2.25rem;
-        transform: translateX(-50%);
+        justify-content: center;
+        padding: 20px 0 calc(24px + env(safe-area-inset-bottom));
+        background: #ffffff;
       }
 
       .site-nav__link {

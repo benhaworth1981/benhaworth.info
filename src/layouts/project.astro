@@ -32,7 +32,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 ---
 
 <Base activePath="/" showNav={false} title={blok.title}>
-  <a class="back" href="/">Back</a>
+  <a class="back" href="/"><span class="back__label">Back</span></a>
 
   <div class="film" data-filmstrip {...storyblokEditable(blok)}>
     <div class="film__track" data-filmstrip-track>
@@ -83,7 +83,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     data-info-toggle
     type="button"
   >
-    Project info
+    <span class="info-toggle__label" data-info-label>Project info</span>
   </button>
 
   <section
@@ -105,44 +105,50 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 </Base>
 
 <style>
+  /* Full-width white bar across the top edge — masks content scrolling under
+       it so the link stays legible over imagery. Link label centered inside. */
   .back {
     position: fixed;
-    top: 24px;
-    left: 50%;
+    top: 0;
+    right: 0;
+    left: 0;
     z-index: 40;
+    display: flex;
+    justify-content: center;
+    padding: 24px 0;
     color: var(--color-ink);
-    transform: translateX(-50%);
-    transition: opacity 0.3s ease;
+    background: #ffffff;
     view-transition-name: back-chrome;
   }
 
-  .back:hover {
+  .back__label {
+    transition: opacity 0.3s ease;
+  }
+
+  .back:hover .back__label {
     opacity: 0.55;
   }
 
+  /* ---- Mobile / tablet (<1024px): vertical native-scroll list ----
+       Normal page flow, one item per row at its natural aspect ratio, full-width
+       within 16px side margins, caption below. Top / bottom padding clears the
+       fixed Back and Project info bars. Mirrors the mobile works list. */
   .film {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    overflow: hidden;
+    padding: 88px 16px calc(120px + env(safe-area-inset-bottom));
   }
 
   .film__track {
     display: flex;
-    gap: 90px;
-    align-items: center;
-    padding: 0 max(50px, 10vw);
-    will-change: transform;
+    flex-direction: column;
+    gap: 72px;
   }
 
   .film__item {
-    flex: 0 0 auto;
     margin: 0;
   }
 
   .film__media {
-    height: 70vh;
+    width: 100%;
     overflow: hidden;
     background: #f4f4f4;
   }
@@ -170,28 +176,67 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     color: var(--color-muted);
   }
 
+  /* ---- Desktop (≥1024px): fixed full-viewport HORIZONTAL filmstrip ----
+       70vh-tall items, vertically centred, driven by the lerp scroller in
+       filmstrip.ts. Unchanged from the original behaviour. */
+  @media (min-width: 1024px) {
+    .film {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .film__track {
+      flex-direction: row;
+      gap: 90px;
+      align-items: center;
+      padding: 0 max(50px, 10vw);
+      will-change: transform;
+    }
+
+    .film__item {
+      flex: 0 0 auto;
+    }
+
+    .film__media {
+      width: auto;
+      height: 70vh;
+    }
+  }
+
+  /* Full-width white bar across the bottom edge (same treatment as site-nav).
+       z-index 50 keeps it above the drawer (z-index 45), which is white too so
+       the toggle reads as the drawer's bottom bar when the drawer is open. */
   .info-toggle {
     position: fixed;
-    bottom: 24px;
-    left: 50%;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 50;
-    padding: 0;
+    display: flex;
+    justify-content: center;
+    padding: 20px 0 calc(24px + env(safe-area-inset-bottom));
     font: inherit;
     color: var(--color-ink);
     cursor: pointer;
-    background: transparent;
+    background: #ffffff;
     border: 0;
-    transform: translateX(-50%);
-    transition: opacity 0.3s ease;
     view-transition-name: info-chrome;
   }
 
-  .info-toggle:hover {
+  .info-toggle__label {
+    transition: opacity 0.3s ease;
+  }
+
+  .info-toggle:hover .info-toggle__label {
     opacity: 0.55;
   }
 
   /* Bottom-edge drawer — no backdrop, filmstrip stays visible in the strip
-             above it. Height sits in the 70-75vh band the client asked for. */
+               above it. Height sits in the 70-75vh band the client asked for. */
   .info-drawer {
     position: fixed;
     right: 0;
@@ -200,7 +245,9 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     z-index: 45;
     height: 73vh;
     max-height: 75vh;
-    padding: 24px;
+    /* Extra bottom padding clears the fixed info-toggle bar (which sits above
+         the drawer) so "Close info" never overlaps the drawer text. */
+    padding: 24px 24px calc(88px + env(safe-area-inset-bottom));
     overflow-y: auto;
     background: #ffffff;
     transform: translateY(100%);

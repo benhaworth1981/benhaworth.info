@@ -9,11 +9,16 @@ export function setupProjectInfo(): () => void {
     };
   }
 
+  // Label lives in a child span so the button's white bar and hover-dim target
+  // the text, not the whole bar. Fall back to the button if the span is absent.
+  const label =
+    toggle.querySelector<HTMLElement>("[data-info-label]") ?? toggle;
+
   const setOpen = (open: boolean) => {
     panel.classList.toggle("is-open", open);
     panel.setAttribute("aria-hidden", open ? "false" : "true");
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    toggle.textContent = open ? "Close info" : "Project info";
+    label.textContent = open ? "Close info" : "Project info";
   };
 
   const onToggle = () => {

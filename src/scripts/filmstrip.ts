@@ -1,43 +1,76 @@
 import { createHorizontalScroll } from "./horizontal-scroll";
 import { playWhileVisible, preloadNearby } from "./video-warmup";
 
+const DESKTOP = "(min-width: 1024px)";
+
+const noop = () => {
+  // no-op
+};
+
 /**
- * Horizontal wheel/drag/keyboard scroll for the project filmstrip. Reuses the
- * shared lerp loop; reduced-motion falls back to native horizontal scroll.
+ * Project filmstrip. Desktop (≥1024px) is a fixed full-viewport HORIZONTAL
+ * scroller: vertical wheel/drag/keyboard drives smooth lerped horizontal
+ * travel (reduced-motion falls back to native horizontal scroll). Below 1024px
+ * the gallery is a vertical native-scroll list in normal page flow (CSS only —
+ * no transform scroller), matching the mobile works list.
  *
- * Gallery videos have the same offscreen problem as the works-strip covers:
- * `autoplay` never fires for items far down the track and their buffer is
- * cold when reached. The shared warm-up observers preload them ahead of view
- * and drive play/pause as they travel in/out. The markup keeps `autoplay` for
- * no-JS; playback rules are unchanged (gallery videos always loop muted), so
- * both run under reduced motion too — preloading is only network.
+ * Re-runs its own build when the viewport crosses the 1024px breakpoint so a
+ * resize swaps cleanly between the two modes (mirrors works-strip.ts).
+ *
+ * Gallery videos ship with `autoplay` for no-JS, but browsers never fire it for
+ * items offscreen at load and their buffer stays cold until play(). The shared
+ * warm-up observers preload each ahead of view and drive play/pause as it
+ * travels in — needed in BOTH modes, so they run once outside the breakpoint
+ * build. Their default rootMargins are symmetric enough to also cover the
+ * vertical list, and preloading is only network so reduced-motion is unaffected.
  */
 export function setupFilmstrip(reduced: boolean): () => void {
   const root = document.querySelector<HTMLElement>("[data-filmstrip]");
   const track = document.querySelector<HTMLElement>("[data-filmstrip-track]");
   if (!(root && track)) {
-    return () => {
-      // no-op
-    };
+    return noop;
   }
 
   const videos = Array.from(track.querySelectorAll<HTMLVideoElement>("video"));
   const stopPreload = preloadNearby(videos);
   const stopPlayback = playWhileVisible(videos);
 
+  const mql = window.matchMedia(DESKTOP);
+  let active: () => void = noop;
+
+  const build = () => {
+    // Below 1024px there is no scroller — the vertical list is native scroll.
+    active = mql.matches ? buildDesktop(root, track, reduced) : noop;
+  };
+
+  const rebuild = () => {
+    active();
+    build();
+  };
+
+  build();
+  mql.addEventListener("change", rebuild);
+
+  return () => {
+    mql.removeEventListener("change", rebuild);
+    active();
+    stopPreload();
+    stopPlayback();
+  };
+}
+
+/** Desktop horizontal lerp scroller; reduced-motion → native overflow scroll. */
+function buildDesktop(
+  root: HTMLElement,
+  track: HTMLElement,
+  reduced: boolean
+): () => void {
   if (reduced) {
     root.style.overflowX = "auto";
     return () => {
-      stopPreload();
-      stopPlayback();
       root.style.overflowX = "";
     };
   }
 
-  const stopScroll = createHorizontalScroll(root, track);
-  return () => {
-    stopPreload();
-    stopPlayback();
-    stopScroll();
-  };
+  return createHorizontalScroll(root, track);
 }
