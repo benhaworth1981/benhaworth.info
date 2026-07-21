@@ -1,0 +1,3 @@
+# CMS Guide
+
+This folder is a client-facing tutorial for editing the benhaworth.info Storyblok space. Open `index.html` in a browser for the full annotated walkthrough (a self-contained page covering the tour, editing a project, reordering/creating projects, editing pages and global settings, and managing assets, plus a do's & don'ts slide) — it embeds the screenshots in `img/` and points to the matching screen recordings `01-tour.gif` through `05-assets.gif`, which show each flow in motion at a slower, deliberate pace. All content shown is unpublished draft material; nothing in this guide or the recordings was published live.

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editing benhaworth.info — A Simple Guide</title>
+<style>
+  :root{
+    --ink:#1a1a1a;
+    --paper:#fafaf8;
+    --card:#ffffff;
+    --line:#e4e2dc;
+    --accent:#1f6f5c;
+    --accent-soft:#e6f2ee;
+    --muted:#6b6b64;
+    --warn-bg:#fdf1ec;
+    --warn-border:#e8b79a;
+    --ok-bg:#eef6f0;
+    --ok-border:#a9d1b8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#f1efe9;
+      --paper:#15140f;
+      --card:#1f1e18;
+      --line:#39372e;
+      --accent:#7fd6b9;
+      --accent-soft:#20342d;
+      --muted:#a8a598;
+      --warn-bg:#332420;
+      --warn-border:#7a4a35;
+      --ok-bg:#1c2e23;
+      --ok-border:#3f6b4f;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#f1efe9; --paper:#15140f; --card:#1f1e18; --line:#39372e;
+    --accent:#7fd6b9; --accent-soft:#20342d; --muted:#a8a598;
+    --warn-bg:#332420; --warn-border:#7a4a35; --ok-bg:#1c2e23; --ok-border:#3f6b4f;
+  }
+  :root[data-theme="light"]{
+    --ink:#1a1a1a; --paper:#fafaf8; --card:#ffffff; --line:#e4e2dc;
+    --accent:#1f6f5c; --accent-soft:#e6f2ee; --muted:#6b6b64;
+    --warn-bg:#fdf1ec; --warn-border:#e8b79a; --ok-bg:#eef6f0; --ok-border:#a9d1b8;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    line-height:1.55;
+    margin:0;
+    padding:0;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px 80px;}
+
+  header.top{
+    padding:56px 24px 28px;
+    max-width:960px;
+    margin:0 auto;
+  }
+  header.top h1{
+    font-size:clamp(28px,4vw,42px);
+    margin:0 0 10px;
+    letter-spacing:-0.02em;
+  }
+  header.top p{
+    color:var(--muted);
+    font-size:17px;
+    max-width:640px;
+    margin:0 0 24px;
+  }
+
+  nav.toc{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  nav.toc a{
+    display:inline-block;
+    padding:8px 14px;
+    border-radius:999px;
+    background:var(--card);
+    border:1px solid var(--line);
+    color:var(--ink);
+    text-decoration:none;
+    font-size:14px;
+    font-weight:600;
+  }
+  nav.toc a:hover{border-color:var(--accent);color:var(--accent);}
+
+  section.slide{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:36px 36px 40px;
+    margin:28px 0;
+    scroll-margin-top:24px;
+  }
+  section.slide .kicker{
+    color:var(--accent);
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  section.slide h2{
+    font-size:clamp(22px,3vw,30px);
+    margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+  section.slide > p.lead{
+    color:var(--muted);
+    font-size:16px;
+    margin:0 0 22px;
+    max-width:640px;
+  }
+
+  ol.steps{
+    margin:0 0 26px;
+    padding:0;
+    list-style:none;
+    counter-reset:step;
+    display:grid;
+    gap:14px;
+  }
+  ol.steps li{
+    counter-increment:step;
+    display:grid;
+    grid-template-columns:34px 1fr;
+    gap:14px;
+    align-items:start;
+    font-size:15.5px;
+  }
+  ol.steps li::before{
+    content:counter(step);
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:var(--accent-soft);
+    color:var(--accent);
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+  }
+  ol.steps li .step-body strong{display:block;margin-bottom:2px;}
+
+  .shots{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:14px;
+    margin:22px 0;
+  }
+  .shots figure{
+    margin:0;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+  }
+  .shots img{
+    display:block;
+    width:100%;
+    height:260px;
+    object-fit:cover;
+    object-position:top center;
+    background:var(--line);
+  }
+  .shots figcaption{
+    font-size:12.5px;
+    color:var(--muted);
+    padding:8px 10px;
+    border-top:1px solid var(--line);
+  }
+
+  .watch{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--accent-soft);
+    color:var(--accent);
+    border-radius:10px;
+    padding:10px 16px;
+    font-size:14px;
+    font-weight:700;
+    margin-top:6px;
+  }
+  .watch::before{content:"▶";font-size:11px;}
+
+  .note{
+    margin-top:20px;
+    padding:14px 16px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    font-size:14px;
+    color:var(--muted);
+  }
+  .note strong{color:var(--ink);}
+
+  /* do/dont slide */
+  .grid2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+  }
+  @media (max-width:640px){ .grid2{grid-template-columns:1fr;} }
+  .box{
+    border-radius:14px;
+    padding:22px 22px 8px;
+    border:1px solid;
+  }
+  .box.ok{background:var(--ok-bg);border-color:var(--ok-border);}
+  .box.warn{background:var(--warn-bg);border-color:var(--warn-border);}
+  .box h3{margin:0 0 12px;font-size:16px;}
+  .box ul{margin:0 0 18px;padding-left:20px;}
+  .box li{margin-bottom:10px;font-size:14.5px;}
+
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+    padding:20px 0 60px;
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Editing benhaworth.info</h1>
+  <p>A plain-English walkthrough of Storyblok — the tool behind your site's content. No code, no jargon. Everything below is a "draft" until you decide to publish, so there's no way to break anything permanently while you're finding your way around.</p>
+  <nav class="toc">
+    <a href="#tour">1. The tour</a>
+    <a href="#edit">2. Editing a project</a>
+    <a href="#reorder">3. Reordering &amp; new projects</a>
+    <a href="#pages">4. Pages &amp; site settings</a>
+    <a href="#assets">5. Images &amp; videos</a>
+    <a href="#rules">Do's &amp; don'ts</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <section class="slide" id="tour">
+    <div class="kicker">Slide 1 of 5</div>
+    <h2>Finding your way around</h2>
+    <p class="lead">Storyblok is the admin panel for your site. Everything on benhaworth.info — every project, every page — lives here as an entry called a "story".</p>
+
+    <ol class="steps">
+      <li><div class="step-body"><strong>Log in and land on the Dashboard.</strong> This shows your space name ("Ben Haworth"), your plan, and how much content you have.</div></li>
+      <li><div class="step-body"><strong>Open the menu icon (☰) top-left</strong> to reveal the sidebar — this is how you get anywhere in Storyblok.</div></li>
+      <li><div class="step-body"><strong>Click "Content".</strong> This is the list of every page and project on your site.</div></li>
+      <li><div class="step-body"><strong>Open the "Works" folder.</strong> This holds every project in your portfolio, one row per project.</div></li>
+      <li><div class="step-body"><strong>Click any project name</strong> (e.g. "MOTION STUDY 01") to open it for editing.</div></li>
+    </ol>
+
+    <div class="shots">
+      <figure><img src="img/01a-sidebar-nav.png" alt="Sidebar navigation open, showing Content, Assets, Settings"><figcaption>The sidebar — your way to everywhere</figcaption></figure>
+      <figure><img src="img/01b-content-list.png" alt="Content list showing Contact, About, Globals folders"><figcaption>The Content list</figcaption></figure>
+      <figure><img src="img/01c-works-folder.png" alt="Works folder listing individual projects"><figcaption>Inside the Works folder</figcaption></figure>
+      <figure><img src="img/01d-story-open.png" alt="A project open for editing, showing Title and Year fields"><figcaption>A project opened for editing</figcaption></figure>
+    </div>
+
+    <div class="watch">watch: 01-tour.gif</div>
+  </section>
+
+  <section class="slide" id="edit">
+    <div class="kicker">Slide 2 of 5</div>
+    <h2>Editing a project</h2>
+    <p class="lead">Every project shares the same set of fields. Once you know them here, you know them everywhere.</p>
+
+    <ol class="steps">
+      <li><div class="step-body"><strong>Title, Year, Description.</strong> Description is the short caption people see under the project on the grid.</div></li>
+      <li><div class="step-body"><strong>Info.</strong> This is the longer text shown when someone opens the "project info" drawer on the site. Leave it empty and it will just reuse the Description.</div></li>
+      <li><div class="step-body"><strong>Cover.</strong> The image, video (MP4) or GIF shown as the project's thumbnail on the grid.</div></li>
+      <li><div class="step-body"><strong>Cover Playback.</strong> Only matters for video/GIF covers — choose "Loop" (always plays) or "Play on hover" (plays when a visitor's mouse is over it).</div></li>
+      <li><div class="step-body"><strong>Size &amp; Grid Aspect.</strong> Size controls how big the tile looks in the grid (small/medium/large). Grid Aspect is an optional crop ratio, e.g. "864:1080" — leave empty to use the image's natural shape.</div></li>
+      <li><div class="step-body"><strong>Gallery.</strong> The extra images/videos shown inside the project when opened, each with its own caption.</div></li>
+    </ol>
+
+    <div class="shots">
+      <figure><img src="img/02a-fields-overview.png" alt="Fields panel showing Info, Size, Cover Playback and Gallery"><figcaption>The full field list for a project</figcaption></figure>
+      <figure><img src="img/02b-gallery-item.png" alt="A gallery item expanded, showing Media and Caption fields"><figcaption>Inside one gallery item</figcaption></figure>
+      <figure><img src="img/02c-edit-description.png" alt="Description field being edited with new text added"><figcaption>Typing a change into Description</figcaption></figure>
+      <figure><img src="img/02d-saved.png" alt="Green success toast reading Story updated"><figcaption>"Story updated" confirms your Save worked</figcaption></figure>
+    </div>
+
+    <ol class="steps" style="margin-top:6px">
+      <li><div class="step-body"><strong>Make your edit</strong>, then click the <strong style="display:inline">Save</strong> button top-left. You'll see a green "Story updated" message.</div></li>
+      <li><div class="step-body"><strong>Nothing goes live until you Publish</strong> — Save just keeps your draft safe. (See the Do's &amp; Don'ts below about publishing.)</div></li>
+    </ol>
+
+    <div class="watch">watch: 02-edit-project.gif</div>
+
+    <div class="note"><strong>In the recording:</strong> we typed a short test sentence onto the end of MOTION STUDY 01's description, saved it, then deleted the test sentence and saved again — so the story is left exactly as it was.</div>
+  </section>
+
+  <section class="slide" id="reorder">
+    <div class="kicker">Slide 3 of 5</div>
+    <h2>Reordering &amp; adding new projects</h2>
+    <p class="lead">The order of projects in the Works folder here is the order they appear on your site. Move a project up in this list and it moves up on the site — no other setting to change.</p>
+
+    <ol class="steps">
+      <li><div class="step-body"><strong>Open the Works folder</strong> to see the current order of every project, top to bottom.</div></li>
+      <li><div class="step-body"><strong>To reorder, click-and-drag a row</strong> up or down in the list. Storyblok saves the new position automatically.</div></li>
+      <li><div class="step-body"><strong>To add a new project, click "+ Create new"</strong> top-right, then choose "Story".</div></li>
+      <li><div class="step-body"><strong>Fill in a Name, leave the Parent folder as "Works"</strong>, and set Content type to <strong style="display:inline">Project</strong>.</div></li>
+      <li><div class="step-body"><strong>Click Create</strong> — you'll land straight in the new project's fields, ready to fill in Title, Cover and the rest from Slide 2.</div></li>
+      <li><div class="step-body"><strong>To duplicate an existing project</strong> as a starting point instead, use the "⋮" menu on any row and choose <strong style="display:inline">Duplicate</strong>.</div></li>
+    </ol>
+
+    <div class="shots">
+      <figure><img src="img/03a-works-list.png" alt="Works folder listing showing project order"><figcaption>Project order = site order</figcaption></figure>
+      <figure><img src="img/03b-content-type-dropdown.png" alt="Content type dropdown showing Page and Project options"><figcaption>Choosing "Project" as the content type</figcaption></figure>
+      <figure><img src="img/03c-new-story-dialog.png" alt="New Content Story dialog with Project selected"><figcaption>The new-project dialog</figcaption></figure>
+      <figure><img src="img/03d-kebab-menu.png" alt="Row menu showing Tag, Settings, Move, Duplicate, Publish, Unpublish, Delete"><figcaption>The "⋮" row menu — Duplicate lives here</figcaption></figure>
+    </div>
+
+    <div class="watch">watch: 03-reorder-and-new.gif</div>
+
+    <div class="note"><strong>Note:</strong> the recording shows the "+ Create new" dialog opened and then cancelled — nothing was created. The drag-to-reorder motion is the standard way this works in Storyblok; give the row a firm click-and-hold before dragging if it doesn't move on the first try.</div>
+  </section>
+
+  <section class="slide" id="pages">
+    <div class="kicker">Slide 4 of 5</div>
+    <h2>Editing pages &amp; site-wide settings</h2>
+    <p class="lead">Your About page is built from stacked blocks. Global Settings holds the things that appear everywhere — like the navigation menu.</p>
+
+    <ol class="steps">
+      <li><div class="step-body"><strong>Open Content → About.</strong> The page's content sits inside a "Columns Section" block.</div></li>
+      <li><div class="step-body"><strong>Click "Columns Section"</strong> to see its inner blocks: About Intro, Services List, Clients List, Contact List.</div></li>
+      <li><div class="step-body"><strong>Click any inner block</strong> (e.g. "About Intro") to edit its own fields — Name, Bio text, and a Show Clock toggle.</div></li>
+      <li><div class="step-body"><strong>Use the breadcrumb at the top</strong> (Page &gt; Columns Section &gt; About Intro) to step back out again.</div></li>
+      <li><div class="step-body"><strong>Open Content → Globals → Settings</strong> for site-wide details: Site Title, SEO Description, the Location Label shown next to the clock, and Nav.</div></li>
+      <li><div class="step-body"><strong>Nav</strong> is the list of items in your site's navigation menu (About, Works, Contact) — click one to rename it or change where it links.</div></li>
+    </ol>
+
+    <div class="shots">
+      <figure><img src="img/04a-columns-section.png" alt="Columns Section expanded showing About Intro, Services List, Clients List, Contact List"><figcaption>Blocks inside the About page</figcaption></figure>
+      <figure><img src="img/04b-about-intro-block.png" alt="About Intro block with Name, Bio and Show Clock fields"><figcaption>Editing the About Intro block</figcaption></figure>
+      <figure><img src="img/04c-global-settings.png" alt="Global Settings showing Site Title, Seo Description, Location Label"><figcaption>Global Settings</figcaption></figure>
+      <figure><img src="img/04d-nav-items.png" alt="Nav items list showing About, Works, Contact"><figcaption>The site navigation menu</figcaption></figure>
+    </div>
+
+    <div class="watch">watch: 04-pages-and-globals.gif</div>
+  </section>
+
+  <section class="slide" id="assets">
+    <div class="kicker">Slide 5 of 5</div>
+    <h2>Managing images &amp; videos</h2>
+    <p class="lead">Every image, GIF and video you've ever uploaded lives in one place: the Asset library. You pick from here whenever a project or page asks for a Cover or Gallery item.</p>
+
+    <ol class="steps">
+      <li><div class="step-body"><strong>Open the sidebar → Assets</strong> to browse everything that's been uploaded.</div></li>
+      <li><div class="step-body"><strong>Switch between grid and list view</strong> using the two small icons above the file list.</div></li>
+      <li><div class="step-body"><strong>Use "Search in root"</strong> to jump straight to a file by name.</div></li>
+      <li><div class="step-body"><strong>Click "Upload files"</strong> top-right to add something new — this opens your computer's own file picker window.</div></li>
+      <li><div class="step-body"><strong>Pick a file and confirm</strong> to upload it, or close the file picker to back out without uploading anything.</div></li>
+    </ol>
+
+    <div class="shots">
+      <figure><img src="img/05a-assets-overview.png" alt="Assets library overview with video files"><figcaption>The Asset library</figcaption></figure>
+      <figure><img src="img/05b-assets-grid.png" alt="Assets grid showing photo thumbnails"><figcaption>Browsing by thumbnail</figcaption></figure>
+      <figure><img src="img/05c-upload-cancel.png" alt="Upload files button, with the file picker being cancelled"><figcaption>The Upload button</figcaption></figure>
+    </div>
+
+    <div class="watch">watch: 05-assets.gif</div>
+  </section>
+
+  <section class="slide" id="rules">
+    <div class="kicker">Keep in mind</div>
+    <h2>Do's &amp; Don'ts</h2>
+    <p class="lead">A short checklist for while you're getting comfortable.</p>
+
+    <div class="grid2">
+      <div class="box ok">
+        <h3>Do</h3>
+        <ul>
+          <li>Make edits freely — everything saves as a <strong>draft</strong> first, so there's nothing to break.</li>
+          <li>Click <strong>Save</strong> often; it's separate from Publish and always safe.</li>
+          <li>Keep video covers <strong>under about 4MB</strong> so pages load quickly.</li>
+          <li>Choose <strong>Loop</strong> for a cover that should always be moving, or <strong>Play on hover</strong> for one that should only animate when someone's mouse is over it.</li>
+          <li>Drag rows in the Works folder to reorder — that's the only step needed to change site order.</li>
+        </ul>
+      </div>
+      <div class="box warn">
+        <h3>Don't (for now)</h3>
+        <ul>
+          <li>Don't click <strong>Publish</strong> yet — the space is limited to 3 publishes a day while things are being set up, so for now everything stays as drafts.</li>
+          <li>Don't delete the two <strong>MOTION STUDY</strong> demo projects until they've been reviewed together — they're placeholders used to show how video covers work.</li>
+          <li>Don't worry about breaking the layout — Storyblok always keeps your last saved draft, and nothing you do here touches the live site until it's published.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>Made for Ben Haworth — a walkthrough of the benhaworth.info Storyblok space.</footer>
+</body>
+</html>
