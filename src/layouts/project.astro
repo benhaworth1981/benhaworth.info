@@ -109,6 +109,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     color: var(--color-ink);
     transform: translateX(-50%);
     transition: opacity 0.3s ease;
+    view-transition-name: back-chrome;
   }
 
   .back:hover {
@@ -178,6 +179,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     border: 0;
     transform: translateX(-50%);
     transition: opacity 0.3s ease;
+    view-transition-name: info-chrome;
   }
 
   .info-toggle:hover {
@@ -185,7 +187,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* Bottom-edge drawer — no backdrop, filmstrip stays visible in the strip
-           above it. Height sits in the 70-75vh band the client asked for. */
+             above it. Height sits in the 70-75vh band the client asked for. */
   .info-drawer {
     position: fixed;
     right: 0;

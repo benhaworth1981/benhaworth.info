@@ -92,10 +92,25 @@ html[data-nav-dir="back"]::view-transition-new(root) {
   animation-name: vt-enter-from-top !important;
 }
 
-/* The nav is visually identical on both sides of a navigation — snapshot it
-   separately with no animation so it appears persistent while pages travel. */
+/* Fixed chrome (bottom nav, project Back / Project info) gets its own named
+   groups so it doesn't ride the page conveyor. Names are declared HERE (not in
+   scoped component styles) so the incoming page's chrome is named before the
+   view transition snapshots it — dev-mode scoped styles can attach too late.
+   Between two nav pages the site-nav pair exists on both sides and
+   animation:none makes it read as fixed. Crossing the project boundary
+   (data-vt-chrome, set in src/scripts/nav-direction.ts) SEQUENCES the swap:
+   outgoing chrome drops off the bottom first, incoming chrome rises in only
+   after the page has settled — never both at once. */
 .site-nav {
   view-transition-name: site-nav;
+}
+
+.back {
+  view-transition-name: back-chrome;
+}
+
+.info-toggle {
+  view-transition-name: info-chrome;
 }
 
 ::view-transition-old(site-nav),
@@ -103,15 +118,55 @@ html[data-nav-dir="back"]::view-transition-new(root) {
   animation: none !important;
 }
 
-::view-transition-group(site-nav) {
+::view-transition-group(site-nav),
+::view-transition-group(back-chrome),
+::view-transition-group(info-chrome) {
   z-index: 50;
+}
+
+@keyframes vt-chrome-exit-down {
+  to {
+    opacity: 0;
+    transform: translateY(80px);
+  }
+}
+
+@keyframes vt-chrome-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(80px);
+  }
+}
+
+/* Entering a project: nav drops away first, project controls rise in late. */
+html[data-vt-chrome="to-project"]::view-transition-old(site-nav) {
+  animation: vt-chrome-exit-down 0.3s cubic-bezier(0.5, 0, 0.75, 0.6) both !important;
+}
+
+html[data-vt-chrome="to-project"]::view-transition-new(back-chrome),
+html[data-vt-chrome="to-project"]::view-transition-new(info-chrome) {
+  animation: vt-chrome-enter-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.95s both !important;
+}
+
+/* Leaving a project: controls drop away first, nav rises in late. */
+html[data-vt-chrome="from-project"]::view-transition-old(back-chrome),
+html[data-vt-chrome="from-project"]::view-transition-old(info-chrome) {
+  animation: vt-chrome-exit-down 0.3s cubic-bezier(0.5, 0, 0.75, 0.6) both !important;
+}
+
+html[data-vt-chrome="from-project"]::view-transition-new(site-nav) {
+  animation: vt-chrome-enter-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.95s both !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root),
   ::view-transition-old(site-nav),
-  ::view-transition-new(site-nav) {
+  ::view-transition-new(site-nav),
+  ::view-transition-old(back-chrome),
+  ::view-transition-new(back-chrome),
+  ::view-transition-old(info-chrome),
+  ::view-transition-new(info-chrome) {
     animation: none !important;
   }
 }

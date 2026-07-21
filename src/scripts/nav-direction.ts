@@ -29,15 +29,31 @@ const rankOf = (pathname: string): number => {
 };
 
 let currentDir = "fwd";
+let currentChrome = "same";
 
 type NavEvent = Event & { from?: URL; to?: URL };
+
+const isProject = (pathname: string) => /^\/works\/.+/.test(pathname);
 
 const compute = (event: NavEvent) => {
   if (event.from && event.to) {
     currentDir =
       rankOf(event.to.pathname) < rankOf(event.from.pathname) ? "back" : "fwd";
+    // The fixed chrome swaps between the site nav and the project controls —
+    // the CSS sequences that swap (outgoing chrome drops first, incoming chrome
+    // rises late) based on which way we're crossing the project boundary.
+    const fromProject = isProject(event.from.pathname);
+    const toProject = isProject(event.to.pathname);
+    if (toProject && !fromProject) {
+      currentChrome = "to-project";
+    } else if (fromProject && !toProject) {
+      currentChrome = "from-project";
+    } else {
+      currentChrome = "same";
+    }
   }
   document.documentElement.dataset.navDir = currentDir;
+  document.documentElement.dataset.vtChrome = currentChrome;
 };
 
 // before-preparation fires at click time, so the attribute is in place before
@@ -47,4 +63,5 @@ document.addEventListener("astro:before-preparation", compute);
 document.addEventListener("astro:before-swap", compute);
 document.addEventListener("astro:after-swap", () => {
   document.documentElement.dataset.navDir = currentDir;
+  document.documentElement.dataset.vtChrome = currentChrome;
 });

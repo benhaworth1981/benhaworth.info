@@ -69,26 +69,58 @@ export function createHorizontalScroll(
     }
   };
 
+  // A press only becomes a drag after DRAG_THRESHOLD px of travel. Capturing
+  // the pointer on every pointerdown would retarget the eventual click to the
+  // strip root (breaking link navigation), so capture is deferred until a real
+  // drag starts, and the click that follows a drag is swallowed.
+  const DRAG_THRESHOLD = 6;
+  let pressed = false;
   let dragging = false;
+  let didDrag = false;
   let startX = 0;
   let startTarget = 0;
   const onPointerDown = (event: PointerEvent) => {
-    dragging = true;
+    if (event.button !== 0) {
+      return;
+    }
+    pressed = true;
+    didDrag = false;
     startX = event.clientX;
     startTarget = target;
-    root.setPointerCapture(event.pointerId);
-    root.classList.add("is-dragging");
   };
   const onPointerMove = (event: PointerEvent) => {
+    if (!pressed) {
+      return;
+    }
+    const dx = event.clientX - startX;
+    if (!dragging && Math.abs(dx) > DRAG_THRESHOLD) {
+      dragging = true;
+      didDrag = true;
+      root.setPointerCapture(event.pointerId);
+      root.classList.add("is-dragging");
+    }
+    if (dragging) {
+      target = clamp(startTarget - dx);
+    }
+  };
+  const onPointerUp = (event: PointerEvent) => {
+    pressed = false;
     if (!dragging) {
       return;
     }
-    target = clamp(startTarget - (event.clientX - startX));
-  };
-  const onPointerUp = (event: PointerEvent) => {
     dragging = false;
-    root.releasePointerCapture(event.pointerId);
+    if (root.hasPointerCapture(event.pointerId)) {
+      root.releasePointerCapture(event.pointerId);
+    }
     root.classList.remove("is-dragging");
+  };
+  const onClick = (event: MouseEvent) => {
+    // A click generated at the end of a drag must not navigate.
+    if (didDrag) {
+      didDrag = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
   };
 
   const tick = () => {
@@ -127,6 +159,7 @@ export function createHorizontalScroll(
   root.addEventListener("pointermove", onPointerMove);
   root.addEventListener("pointerup", onPointerUp);
   root.addEventListener("pointercancel", onPointerUp);
+  root.addEventListener("click", onClick, { capture: true });
 
   return () => {
     gsap.ticker.remove(tick);
@@ -136,6 +169,7 @@ export function createHorizontalScroll(
     root.removeEventListener("pointermove", onPointerMove);
     root.removeEventListener("pointerup", onPointerUp);
     root.removeEventListener("pointercancel", onPointerUp);
+    root.removeEventListener("click", onClick, { capture: true });
     track.style.transform = "";
   };
 }
