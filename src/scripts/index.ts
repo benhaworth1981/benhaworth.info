@@ -1,7 +1,9 @@
+import "./nav-direction";
 import { setupClock } from "./clock";
 import { setupFilmstrip } from "./filmstrip";
 import { setupScroll } from "./motion";
 import { setupProjectInfo } from "./project-info";
+import { setupWorksStrip } from "./works-strip";
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -19,10 +21,13 @@ const setup = () => {
   teardown();
   const reduced = prefersReducedMotion();
   const isProjectPage = document.querySelector("[data-filmstrip]") !== null;
+  const isWorksStrip = document.querySelector("[data-works-strip]") !== null;
 
   if (isProjectPage) {
     cleanups.push(setupFilmstrip(reduced));
     cleanups.push(setupProjectInfo());
+  } else if (isWorksStrip) {
+    cleanups.push(setupWorksStrip(reduced));
   } else {
     cleanups.push(setupScroll(reduced));
   }

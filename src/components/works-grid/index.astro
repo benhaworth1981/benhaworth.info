@@ -15,10 +15,6 @@ const projects = await getStories<ProjectContent>({
   starts_with: "works/",
 });
 
-// Deterministic horizontal nudges echo the mock's organic placement without
-// randomness (stable across renders / view transitions).
-const OFFSETS = [0, 22, -14, 10, -24, 16] as const;
-
 const captionLines = (description: string) =>
   description.split("\n").filter((line) => line.trim().length > 0);
 
@@ -37,16 +33,15 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
 };
 ---
 
-<section class="works" {...storyblokEditable(blok)}>
+<section class="works" data-works-strip {...storyblokEditable(blok)}>
   {blok.heading && <h1 class="sr-only">{blok.heading}</h1>}
-  <ul class="works__grid">
+  <ul class="works__track" data-works-track>
     {projects.map((project, index) => {
         const { content } = project;
         const ratio = aspectRatio(content.cover.filename);
         const dims = parseDimensions(content.cover.filename);
-        const offset = OFFSETS[index % OFFSETS.length];
         return (
-          <li class="works__cell" data-size={content.size}>
+          <li class="works__col" data-size={content.size}>
             <a class="works__link" href={`/${project.full_slug}`}>
               <div class="works__caption" data-reveal>
                 <p class="works__title">
@@ -56,21 +51,23 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
                   <p class="works__desc">{line}</p>
                 ))}
               </div>
-              <div
-                class="works__media"
-                data-reveal
-                style={`aspect-ratio:${aspectCss(content, ratio)};transform:translateX(${offset}px)`}
-              >
-                <img
-                  alt={altFor(project)}
-                  decoding="async"
-                  height={dims?.height}
-                  loading={index < 3 ? "eager" : "lazy"}
-                  sizes="(min-width:1024px) 28vw, (min-width:768px) 44vw, 88vw"
-                  src={resized(content.cover.filename, 800)}
-                  srcset={srcset(content.cover.filename)}
-                  width={dims?.width}
-                />
+              <div class="works__media-wrap">
+                <div
+                  class="works__media"
+                  data-reveal
+                  style={`aspect-ratio:${aspectCss(content, ratio)}`}
+                >
+                  <img
+                    alt={altFor(project)}
+                    decoding="async"
+                    height={dims?.height}
+                    loading={index < 3 ? "eager" : "lazy"}
+                    sizes="(min-width:1024px) 40vw, (min-width:768px) 60vw, 90vw"
+                    src={resized(content.cover.filename, 800)}
+                    srcset={srcset(content.cover.filename)}
+                    width={dims?.width}
+                  />
+                </div>
               </div>
             </a>
           </li>
@@ -80,16 +77,15 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
 </section>
 
 <style>
+  /* ---- Mobile / tablet (<1024px): vertical single column ---- */
   .works {
-    padding: 96px 50px 160px;
+    padding: 80px 16px 140px;
   }
 
-  .works__grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    row-gap: 130px;
-    column-gap: 48px;
-    align-items: start;
+  .works__track {
+    display: flex;
+    flex-direction: column;
+    gap: 72px;
     padding: 0;
     margin: 0;
     list-style: none;
@@ -101,9 +97,7 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
 
   .works__caption {
     max-width: 260px;
-    /* Fixed height so images start at the same y across a row / band. */
-    min-height: 72px;
-    margin-bottom: 96px;
+    margin-bottom: 48px;
   }
 
   .works__title {
@@ -135,20 +129,6 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
     opacity: 0.85;
   }
 
-  /* Size options create the editorial scatter (width within the track). */
-  .works__cell[data-size="small"] .works__media {
-    width: 60%;
-  }
-
-  .works__cell[data-size="medium"] .works__media {
-    width: 82%;
-  }
-
-  .works__cell[data-size="large"] .works__media,
-  .works__cell[data-size="wide"] .works__media {
-    width: 100%;
-  }
-
   .sr-only {
     position: absolute;
     width: 1px;
@@ -161,33 +141,70 @@ const aspectCss = (content: ProjectContent, naturalRatio: number) => {
     clip: rect(0, 0, 0, 0);
   }
 
-  @media (max-width: 1023px) {
+  /* ---- Desktop (≥1024px): full-viewport HORIZONTAL strip ---- */
+  @media (min-width: 1024px) {
     .works {
-      padding: 80px 32px 140px;
+      position: fixed;
+      inset: 0;
+      padding: 0;
+      overflow: hidden;
+      /* Hidden scrollbars — the reduced-motion fallback uses overflow-x:auto. */
+      scrollbar-width: none;
     }
 
-    .works__grid {
-      grid-template-columns: repeat(2, 1fr);
-      row-gap: 96px;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .works {
-      padding: 64px 16px 120px;
+    .works::-webkit-scrollbar {
+      display: none;
     }
 
-    .works__grid {
-      grid-template-columns: 1fr;
-      row-gap: 72px;
+    .works__track {
+      flex-direction: row;
+      gap: 0;
+      height: 100dvh;
+      will-change: transform;
+    }
+
+    .works__col {
+      flex: 0 0 clamp(560px, 46vw, 720px);
+      height: 100dvh;
+    }
+
+    .works__link {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      /* Caption block sits ~25px from the top of the column. */
+      padding: 25px 50px;
     }
 
     .works__caption {
-      min-height: 0;
-      margin-bottom: 48px;
+      max-width: 280px;
+      margin-bottom: 0;
     }
 
-    .works__cell[data-size] .works__media {
+    /* Image vertically centred in the space beneath the caption. */
+    .works__media-wrap {
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      min-height: 0;
+      margin-top: 24px;
+    }
+
+    .works__media {
+      max-height: calc(100dvh - 150px);
+    }
+
+    /* Size options create the editorial width rhythm within each column. */
+    .works__col[data-size="small"] .works__media {
+      width: 60%;
+    }
+
+    .works__col[data-size="medium"] .works__media {
+      width: 82%;
+    }
+
+    .works__col[data-size="large"] .works__media,
+    .works__col[data-size="wide"] .works__media {
       width: 100%;
     }
   }

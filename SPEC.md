@@ -52,7 +52,11 @@ Desktop (≥1024px):
   object-fit cover. Varying image widths within the column create the rhythm.
 - Vertical wheel/trackpad input drives horizontal travel with smooth lerp
   (~0.1, basora feel), plus native horizontal pan, drag, and arrow keys.
-  Clamp at both ends. No scrollbar chrome.
+  No scrollbar chrome.
+- The strip LOOPS endlessly in both directions (basora): the column set is
+  rendered twice (second copy aria-hidden, tabindex=-1 on its links) and the
+  scroller wraps the translate position modulo one set-width — never clamps,
+  no visible seam. (Project-page filmstrips stay finite.)
 - Columns fade/slide in (opacity 0→1, x +40→0) as they enter the viewport.
 - Whole column (caption + image) links to `/works/<slug>`. Hover: subtle.
 - Fixed bottom-center nav unchanged.

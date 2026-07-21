@@ -37,21 +37,81 @@
   .has-motion [data-reveal] {
     opacity: 0;
   }
+}
 
-  /* Cross-fade page transitions on a white canvas — never flash dark. */
-  @view-transition {
-    navigation: auto;
-  }
+/* Page transitions (basora conveyor, every route) — deliberately OUTSIDE
+   @layer base and marked !important so they beat the ClientRouter's injected
+   default fade. Direction comes from data-nav-dir on <html> (set in
+   src/scripts/nav-direction.ts from a route ranking):
+   - "fwd" (deeper, e.g. works → about): old page slides up and out, a beat of
+     white, then the new page rises in from the bottom.
+   - "back" (e.g. about → works): old page drops down and out, the new page
+     descends in from the top.
+   The bottom nav opts out via its own named group so it reads as fixed. */
+@view-transition {
+  navigation: auto;
+}
 
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.25s;
+@keyframes vt-exit-up {
+  to {
+    transform: translateY(-100%);
   }
+}
+
+@keyframes vt-exit-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vt-enter-from-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vt-enter-from-top {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+::view-transition-old(root) {
+  animation: vt-exit-up 0.45s cubic-bezier(0.5, 0, 0.75, 0.6) both !important;
+}
+
+::view-transition-new(root) {
+  animation: vt-enter-from-bottom 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both !important;
+}
+
+html[data-nav-dir="back"]::view-transition-old(root) {
+  animation-name: vt-exit-down !important;
+}
+
+html[data-nav-dir="back"]::view-transition-new(root) {
+  animation-name: vt-enter-from-top !important;
+}
+
+/* The nav is visually identical on both sides of a navigation — snapshot it
+   separately with no animation so it appears persistent while pages travel. */
+.site-nav {
+  view-transition-name: site-nav;
+}
+
+::view-transition-old(site-nav),
+::view-transition-new(site-nav) {
+  animation: none !important;
+}
+
+::view-transition-group(site-nav) {
+  z-index: 50;
 }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
+  ::view-transition-new(root),
+  ::view-transition-old(site-nav),
+  ::view-transition-new(site-nav) {
+    animation: none !important;
   }
 }

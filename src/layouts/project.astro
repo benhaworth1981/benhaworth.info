@@ -1,5 +1,5 @@
 ---
-import { storyblokEditable } from "@storyblok/astro";
+import { renderRichText, storyblokEditable } from "@storyblok/astro";
 import Base from "@/layouts/base.astro";
 import {
   aspectRatio,
@@ -22,10 +22,10 @@ const descriptionLines = blok.description
   .split("\n")
   .filter((line) => line.trim().length > 0);
 
-const creditsText =
-  typeof blok.credits === "string" && blok.credits.trim().length > 0
-    ? blok.credits
-    : null;
+// Storyblok sends an empty doc ({ type: "doc", content: [] }) when the
+// richtext field is unset — treat that the same as "no credits".
+const hasCredits = (blok.credits?.content?.length ?? 0) > 0;
+const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 ---
 
 <Base activePath="/" showNav={false} title={blok.title}>
@@ -73,17 +73,31 @@ const creditsText =
     </div>
   </div>
 
-  <button class="info-toggle" data-info-toggle type="button">
+  <button
+    aria-expanded="false"
+    class="info-toggle"
+    data-info-toggle
+    type="button"
+  >
     Project info
   </button>
 
-  <div aria-hidden="true" class="info-panel" data-info-panel>
-    <div class="info-panel__inner">
-      <p class="info-panel__title">{blok.title} — {blok.year}</p>
-      {descriptionLines.map((line) => <p class="info-panel__desc">{line}</p>)}
-      {creditsText && <p class="info-panel__credits">{creditsText}</p>}
+  <section
+    aria-hidden="true"
+    aria-label="Project info"
+    class="info-drawer"
+    data-info-panel
+  >
+    <div class="info-drawer__inner">
+      <div class="info-drawer__text">
+        <p class="info-drawer__title">{blok.title} — {blok.year}</p>
+        {descriptionLines.map((line) => <p class="info-drawer__desc">{line}</p>)}
+      </div>
+      {creditsHtml && (
+        <div class="info-drawer__credits" set:html={creditsHtml} />
+      )}
     </div>
-  </div>
+  </section>
 </Base>
 
 <style>
@@ -155,7 +169,7 @@ const creditsText =
     position: fixed;
     bottom: 24px;
     left: 50%;
-    z-index: 40;
+    z-index: 50;
     padding: 0;
     font: inherit;
     color: var(--color-ink);
@@ -170,41 +184,68 @@ const creditsText =
     opacity: 0.55;
   }
 
-  .info-panel {
+  /* Bottom-edge drawer — no backdrop, filmstrip stays visible in the strip
+     above it. Height sits in the 70-75vh band the client asked for. */
+  .info-drawer {
     position: fixed;
-    inset: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 45;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
+    height: 73vh;
+    max-height: 75vh;
+    padding: 24px;
+    overflow-y: auto;
     background: #ffffff;
-    opacity: 0;
-    transition: opacity 0.3s ease;
+    transform: translateY(100%);
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .info-panel.is-open {
-    pointer-events: auto;
-    opacity: 1;
+  .info-drawer.is-open {
+    transform: translateY(0);
   }
 
-  .info-panel__inner {
-    max-width: 320px;
+  .info-drawer__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
   }
 
-  .info-panel__title {
+  @media (min-width: 1024px) {
+    .info-drawer__inner {
+      flex-direction: row;
+    }
+  }
+
+  .info-drawer__text {
+    max-width: 640px;
+  }
+
+  .info-drawer__credits {
+    max-width: 640px;
+  }
+
+  .info-drawer__title {
     margin: 0;
     color: var(--color-ink);
   }
 
-  .info-panel__desc,
-  .info-panel__credits {
+  .info-drawer__desc {
     margin: 0;
     color: var(--color-muted);
   }
 
-  .info-panel__credits {
-    margin-top: 16px;
-    white-space: pre-line;
+  .info-drawer__credits {
+    color: var(--color-muted);
+  }
+
+  .info-drawer__credits :global(p) {
+    margin: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .info-drawer {
+      transition: none;
+    }
   }
 </style>

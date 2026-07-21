@@ -1,4 +1,4 @@
-import type { ISbStoryData, SbBlokData } from "@storyblok/astro";
+import type { ISbStoryData, SbBlokData, SbRichTextDoc } from "@storyblok/astro";
 
 /** A Storyblok asset (image or video). */
 export interface StoryblokAsset {
@@ -44,7 +44,8 @@ export interface ProjectContent extends SbBlokData {
   categories: string[];
   component: "project";
   cover: StoryblokAsset;
-  credits?: string;
+  /** Optional richtext; Storyblok may send an empty doc ({content: []}) when unset. */
+  credits?: SbRichTextDoc;
   description: string;
   gallery: GalleryItemBlok[];
   /** Optional "W:H" (e.g. "558:691") — crops the grid cell to this ratio. */

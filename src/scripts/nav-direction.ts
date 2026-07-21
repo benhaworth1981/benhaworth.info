@@ -1,0 +1,50 @@
+/**
+ * Sets data-nav-dir="fwd" | "back" on <html> for each client-side navigation
+ * so the view-transition CSS in global.css can pick the conveyor direction
+ * (basora pattern: forward = old exits up / new rises from the bottom,
+ * back = old drops down / new descends from the top).
+ *
+ * Direction is derived from a vertical route ranking rather than history:
+ * home (works strip) sits at the top, project pages just beneath it, then
+ * about, then contact.
+ */
+const rankOf = (pathname: string): number => {
+  const path =
+    pathname.length > 1 && pathname.endsWith("/")
+      ? pathname.slice(0, -1)
+      : pathname;
+  if (path === "" || path === "/") {
+    return 0;
+  }
+  if (path.startsWith("/works")) {
+    return 1;
+  }
+  if (path === "/about") {
+    return 2;
+  }
+  if (path === "/contact") {
+    return 3;
+  }
+  return 4;
+};
+
+let currentDir = "fwd";
+
+type NavEvent = Event & { from?: URL; to?: URL };
+
+const compute = (event: NavEvent) => {
+  if (event.from && event.to) {
+    currentDir =
+      rankOf(event.to.pathname) < rankOf(event.from.pathname) ? "back" : "fwd";
+  }
+  document.documentElement.dataset.navDir = currentDir;
+};
+
+// before-preparation fires at click time, so the attribute is in place before
+// the view transition snapshots; the swap replaces <html> attributes with the
+// incoming document's, so before-swap and after-swap re-apply it.
+document.addEventListener("astro:before-preparation", compute);
+document.addEventListener("astro:before-swap", compute);
+document.addEventListener("astro:after-swap", () => {
+  document.documentElement.dataset.navDir = currentDir;
+});

@@ -1,4 +1,4 @@
-/** Toggles the project-info overlay (button label + Esc to close). */
+/** Toggles the project-info drawer (button label + Esc to close). */
 export function setupProjectInfo(): () => void {
   const toggle =
     document.querySelector<HTMLButtonElement>("[data-info-toggle]");
@@ -12,10 +12,16 @@ export function setupProjectInfo(): () => void {
   const setOpen = (open: boolean) => {
     panel.classList.toggle("is-open", open);
     panel.setAttribute("aria-hidden", open ? "false" : "true");
-    toggle.textContent = open ? "Close" : "Project info";
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.textContent = open ? "Close info" : "Project info";
   };
 
-  const onToggle = () => setOpen(!panel.classList.contains("is-open"));
+  const onToggle = () => {
+    setOpen(!panel.classList.contains("is-open"));
+    // Focus stays on the toggle (not trapped in the drawer) so Esc/Enter
+    // keep working immediately after a click.
+    toggle.focus();
+  };
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       setOpen(false);
