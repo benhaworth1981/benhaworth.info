@@ -3,7 +3,8 @@
   "extends": ["ultracite/biome/core", "ultracite/biome/astro"],
   "files": {
     // wrangler.jsonc is a Cloudflare-owned config (tab-indented) that must not
-    // be reformatted; keep it out of Biome's scope.
-    "includes": ["!wrangler.jsonc"]
+    // be reformatted. The slides workspace and the built guide in public/ are
+    // generated/vendored content, not site source — keep them out of scope.
+    "includes": ["!wrangler.jsonc", "!docs", "!public/guide"]
   }
 }

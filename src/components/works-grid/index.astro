@@ -144,8 +144,12 @@ const isClickable = (content: ProjectContent) =>
 
 <style>
   /* ---- Mobile / tablet (<1024px): vertical single column ---- */
+  /* No bottom padding on the looping (motion) path: the mobile list now wraps
+       endlessly, so nothing sits "below" it — the fixed nav is a white bar that
+       masks whatever scrolls under it. Reduced-motion mobile stays finite and
+       restores the bottom padding (see the reduced-motion block below). */
   .works {
-    padding: 80px 16px 140px;
+    padding: 80px 16px 0;
   }
 
   .works__track {
@@ -157,19 +161,44 @@ const isClickable = (content: ProjectContent) =>
     list-style: none;
   }
 
+  /* Flex column so the caption can sit BELOW the image on mobile via `order`
+       (client: text under image, tighter). Desktop restores caption-on-top. */
   .works__link {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Mobile now loops endlessly (Lenis infinite, works page only), so the
+       duplicated clone copy is shown to fill the wrap — identical copies make the
+       seam invisible. Reduced-motion mobile can't loop and hides them again. */
+  .works__col[data-clone] {
     display: block;
   }
 
-  /* Mobile/tablet list is finite and never loops — hide the loop clones so the
-     vertical list is unchanged (they only exist to fill the desktop wrap seam). */
-  .works__col[data-clone] {
-    display: none;
+  /* Image first, caption below with a tight 12px gap (matches the filmstrip
+       caption spacing) — replaces the old large gap above the image. */
+  .works__media-wrap {
+    order: 1;
   }
 
   .works__caption {
+    order: 2;
     max-width: 260px;
-    margin-bottom: 48px;
+    margin-top: 12px;
+    margin-bottom: 0;
+  }
+
+  /* Reduced-motion mobile: native scroll can't run the infinite loop, so the
+       list stays finite — hide the loop clones and restore the bottom padding
+       that clears the fixed nav for the genuine last item. */
+  @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+    .works {
+      padding-bottom: 140px;
+    }
+
+    .works__col[data-clone] {
+      display: none;
+    }
   }
 
   .works__title {
@@ -255,8 +284,11 @@ const isClickable = (content: ProjectContent) =>
       padding: 25px 50px;
     }
 
+    /* Caption back on top (order 0, ahead of the image) per the Figma. */
     .works__caption {
+      order: 0;
       max-width: 280px;
+      margin-top: 0;
       margin-bottom: 0;
     }
 
@@ -265,6 +297,7 @@ const isClickable = (content: ProjectContent) =>
       display: flex;
       flex: 1 1 auto;
       align-items: center;
+      order: 0;
       min-height: 0;
       margin-top: 24px;
     }

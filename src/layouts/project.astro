@@ -18,6 +18,15 @@ const { blok } = Astro.props;
 const items = blok.gallery ?? [];
 const total = items.length;
 
+// The desktop filmstrip loops endlessly only when there are MORE than 2 items
+// (client: "might be weird with only 2"). Looping renders the gallery twice so
+// the scroller can wrap its translate modulo one copy's width with no visible
+// seam; the second copy is aria-hidden and hidden on mobile, where the gallery
+// always stays finite. Captions keep the REAL numbering ("n - total" over the
+// real count), and each clone repeats its original's number.
+const shouldLoop = total > 2;
+const renderItems = shouldLoop ? [...items, ...items] : items;
+
 // Drawer copy is the dedicated `info` field when set, else the grid caption
 // `description` (which stays separately editable and still drives the caption).
 const drawerText = blok.info?.trim() ? blok.info : blok.description;
@@ -34,14 +43,27 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 <Base activePath="/" showNav={false} title={blok.title}>
   <a class="back" href="/"><span class="back__label">Back</span></a>
 
-  <div class="film" data-filmstrip {...storyblokEditable(blok)}>
+  <div
+    class="film"
+    data-filmstrip
+    data-filmstrip-loop={shouldLoop ? "" : undefined}
+    {...storyblokEditable(blok)}
+  >
     <div class="film__track" data-filmstrip-track>
-      {items.map((item, index) => {
+      {renderItems.map((item, index) => {
           const { media } = item;
+          const isClone = index >= total;
+          // Clones repeat the original numbering; index maps back into the
+          // real gallery so the caption reads the same "n - total".
+          const displayIndex = (index % total) + 1;
           const ratio = aspectRatio(media.filename);
           const dims = parseDimensions(media.filename);
           return (
-            <figure class="film__item">
+            <figure
+              aria-hidden={isClone ? "true" : undefined}
+              class="film__item"
+              data-clone={isClone ? "" : undefined}
+            >
               <div class="film__media" style={`aspect-ratio:${ratio}`}>
                 {isVideo(media) ? (
                   <video
@@ -68,7 +90,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
               <figcaption class="film__cap">
                 <span class="film__cap-title">{item.caption}</span>
                 <span class="film__cap-index">
-                  {index + 1} - {total}
+                  {displayIndex} - {total}
                 </span>
               </figcaption>
             </figure>
@@ -106,7 +128,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 
 <style>
   /* Full-width white bar across the top edge — masks content scrolling under
-       it so the link stays legible over imagery. Link label centered inside. */
+         it so the link stays legible over imagery. Link label centered inside. */
   .back {
     position: fixed;
     top: 0;
@@ -130,9 +152,9 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* ---- Mobile / tablet (<1024px): vertical native-scroll list ----
-       Normal page flow, one item per row at its natural aspect ratio, full-width
-       within 16px side margins, caption below. Top / bottom padding clears the
-       fixed Back and Project info bars. Mirrors the mobile works list. */
+         Normal page flow, one item per row at its natural aspect ratio, full-width
+         within 16px side margins, caption below. Top / bottom padding clears the
+         fixed Back and Project info bars. Mirrors the mobile works list. */
   .film {
     padding: 88px 16px calc(120px + env(safe-area-inset-bottom));
   }
@@ -145,6 +167,12 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 
   .film__item {
     margin: 0;
+  }
+
+  /* Loop clones only fill the desktop wrap seam — the mobile gallery is finite,
+       so they never render below 1024px. */
+  .film__item[data-clone] {
+    display: none;
   }
 
   .film__media {
@@ -177,8 +205,8 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* ---- Desktop (≥1024px): fixed full-viewport HORIZONTAL filmstrip ----
-       70vh-tall items, vertically centred, driven by the lerp scroller in
-       filmstrip.ts. Unchanged from the original behaviour. */
+         70vh-tall items, vertically centred, driven by the lerp scroller in
+         filmstrip.ts. Unchanged from the original behaviour. */
   @media (min-width: 1024px) {
     .film {
       position: fixed;
@@ -201,15 +229,29 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
       flex: 0 0 auto;
     }
 
+    /* Desktop shows both copies so the endless loop wraps with no seam. */
+    .film__item[data-clone] {
+      display: block;
+    }
+
     .film__media {
       width: auto;
       height: 70vh;
     }
   }
 
+  /* Reduced-motion desktop uses the native finite horizontal scroll (see
+       filmstrip.ts) — it can't loop, so drop the clones back to a single finite
+       set rather than showing the gallery twice. */
+  @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+    .film__item[data-clone] {
+      display: none;
+    }
+  }
+
   /* Full-width white bar across the bottom edge (same treatment as site-nav).
-       z-index 50 keeps it above the drawer (z-index 45), which is white too so
-       the toggle reads as the drawer's bottom bar when the drawer is open. */
+         z-index 50 keeps it above the drawer (z-index 45), which is white too so
+         the toggle reads as the drawer's bottom bar when the drawer is open. */
   .info-toggle {
     position: fixed;
     right: 0;
@@ -236,7 +278,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* Bottom-edge drawer — no backdrop, filmstrip stays visible in the strip
-               above it. Height sits in the 70-75vh band the client asked for. */
+                 above it. Height sits in the 70-75vh band the client asked for. */
   .info-drawer {
     position: fixed;
     right: 0;
@@ -246,7 +288,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     height: 73vh;
     max-height: 75vh;
     /* Extra bottom padding clears the fixed info-toggle bar (which sits above
-         the drawer) so "Close info" never overlaps the drawer text. */
+           the drawer) so "Close info" never overlaps the drawer text. */
     padding: 24px 24px calc(88px + env(safe-area-inset-bottom));
     overflow-y: auto;
     background: #ffffff;

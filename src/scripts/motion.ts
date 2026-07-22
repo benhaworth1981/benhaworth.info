@@ -6,21 +6,38 @@ gsap.registerPlugin(ScrollTrigger);
 
 const REVEAL_SELECTOR = "[data-reveal]";
 
+interface ScrollOptions {
+  /**
+   * Endless vertical loop (works-page mobile only, for parity with the desktop
+   * strip). Lenis `infinite` wraps the scroll position so the duplicated clone
+   * set below the real list produces a continuous loop in both directions;
+   * `syncTouch` is enabled alongside it because Lenis requires it for infinite
+   * scrolling on touch devices. About/contact pass nothing → finite scroll.
+   */
+  infinite?: boolean;
+}
+
 /**
  * Lenis smooth scroll + GSAP scroll-triggered reveals for scrolling pages.
  * Returns a cleanup that fully tears down for the next navigation.
  */
-export function setupScroll(reduced: boolean): () => void {
+export function setupScroll(
+  reduced: boolean,
+  options: ScrollOptions = {}
+): () => void {
   const reveals = gsap.utils.toArray<HTMLElement>(REVEAL_SELECTOR);
 
   if (reduced || reveals.length === 0) {
-    // Reduced-motion (or nothing to reveal): CSS keeps content visible.
+    // Reduced-motion (or nothing to reveal): CSS keeps content visible. Native
+    // scroll can't loop, so reduced-motion mobile stays finite by design (the
+    // works list hides its loop clones in this mode — see works-grid CSS).
     return () => {
       // no-op
     };
   }
 
-  const lenis = new Lenis({ lerp: 0.1 });
+  const infinite = options.infinite ?? false;
+  const lenis = new Lenis({ infinite, lerp: 0.1, syncTouch: infinite });
   const onScroll = () => ScrollTrigger.update();
   lenis.on("scroll", onScroll);
 

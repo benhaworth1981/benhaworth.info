@@ -66,11 +66,66 @@ function buildDesktop(
   reduced: boolean
 ): () => void {
   if (reduced) {
+    // Native horizontal scroll — no lerp, no loop. A native overflow scroller
+    // cannot wrap its scrollLeft, so the reduced-motion fallback stays finite
+    // (the clones are hidden by CSS in this mode).
     root.style.overflowX = "auto";
     return () => {
       root.style.overflowX = "";
     };
   }
 
-  return createHorizontalScroll(root, track);
+  // With 1-2 gallery items the strip is finite/clamped (no clones rendered);
+  // `data-filmstrip-loop` is only present when the gallery has >2 items and the
+  // track carries two identical copies.
+  if (!root.hasAttribute("data-filmstrip-loop")) {
+    return createHorizontalScroll(root, track);
+  }
+
+  return buildLoop(root, track);
+}
+
+/**
+ * Endless loop scroller for a >2-item filmstrip. Mirrors works-strip.ts: the
+ * loop period is the distance from the first item of copy 1 to the first item
+ * of copy 2 (one copy's width including its trailing gap), measured from layout
+ * and recomputed on resize / image load so the per-frame getter never reflows.
+ */
+function buildLoop(root: HTMLElement, track: HTMLElement): () => void {
+  const itemEls = Array.from(
+    track.querySelectorAll<HTMLElement>(".film__item")
+  );
+  let loopWidth = 0;
+  const measureLoopWidth = () => {
+    const half = itemEls.length / 2;
+    const [first] = itemEls;
+    const second = itemEls[half];
+    if (first && second) {
+      loopWidth = second.offsetLeft - first.offsetLeft;
+    }
+  };
+  measureLoopWidth();
+
+  const scrollCleanup = createHorizontalScroll(root, track, {
+    loop: true,
+    loopWidth: () => loopWidth,
+  });
+
+  const resizeObserver = new ResizeObserver(measureLoopWidth);
+  resizeObserver.observe(track);
+  const images = Array.from(track.querySelectorAll<HTMLImageElement>("img"));
+  const onImageLoad = () => measureLoopWidth();
+  for (const img of images) {
+    if (!img.complete) {
+      img.addEventListener("load", onImageLoad);
+    }
+  }
+
+  return () => {
+    resizeObserver.disconnect();
+    for (const img of images) {
+      img.removeEventListener("load", onImageLoad);
+    }
+    scrollCleanup();
+  };
 }

@@ -31,9 +31,12 @@ export function setupWorksStrip(reduced: boolean): () => void {
   let active: () => void = noop;
 
   const build = () => {
+    // Mobile/tablet delegates to the shared vertical Lenis scroll, but with
+    // `infinite` enabled so the works list loops endlessly like the desktop
+    // strip. Only this path passes it — about/contact keep finite scrolling.
     active = mql.matches
       ? buildDesktop(strip, track, reduced)
-      : setupScroll(reduced);
+      : setupScroll(reduced, { infinite: true });
   };
 
   const rebuild = () => {
