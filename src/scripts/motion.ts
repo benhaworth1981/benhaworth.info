@@ -25,18 +25,21 @@ export function setupScroll(
   reduced: boolean,
   options: ScrollOptions = {}
 ): () => void {
+  const infinite = options.infinite ?? false;
   const reveals = gsap.utils.toArray<HTMLElement>(REVEAL_SELECTOR);
 
-  if (reduced || reveals.length === 0) {
-    // Reduced-motion (or nothing to reveal): CSS keeps content visible. Native
-    // scroll can't loop, so reduced-motion mobile stays finite by design (the
-    // works list hides its loop clones in this mode — see works-grid CSS).
+  if (reduced || (reveals.length === 0 && !infinite)) {
+    // Reduced-motion (or a finite page with nothing to reveal): CSS keeps
+    // content visible. Native scroll can't loop, so reduced-motion mobile stays
+    // finite by design (the works list hides its loop clones in this mode — see
+    // works-grid CSS). An infinite page still needs Lenis to run the loop even
+    // with zero reveals (the project filmstrip has none), so it does not
+    // short-circuit here — the reveal setup below is a safe no-op when empty.
     return () => {
       // no-op
     };
   }
 
-  const infinite = options.infinite ?? false;
   const lenis = new Lenis({ infinite, lerp: 0.1, syncTouch: infinite });
   const onScroll = () => ScrollTrigger.update();
   lenis.on("scroll", onScroll);

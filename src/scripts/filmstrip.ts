@@ -1,4 +1,5 @@
 import { createHorizontalScroll } from "./horizontal-scroll";
+import { setupScroll } from "./motion";
 import { playWhileVisible, preloadNearby } from "./video-warmup";
 
 const DESKTOP = "(min-width: 1024px)";
@@ -11,8 +12,11 @@ const noop = () => {
  * Project filmstrip. Desktop (≥1024px) is a fixed full-viewport HORIZONTAL
  * scroller: vertical wheel/drag/keyboard drives smooth lerped horizontal
  * travel (reduced-motion falls back to native horizontal scroll). Below 1024px
- * the gallery is a vertical native-scroll list in normal page flow (CSS only —
- * no transform scroller), matching the mobile works list.
+ * the gallery is a vertical list in normal page flow (CSS only — no transform
+ * scroller), matching the mobile works list. On a >2-item gallery
+ * (`data-filmstrip-loop`) the mobile list loops endlessly via the shared Lenis
+ * `infinite` page scroll, exactly like the mobile works strip; 1-2-item
+ * galleries and reduced-motion keep native finite scroll.
  *
  * Re-runs its own build when the viewport crosses the 1024px breakpoint so a
  * resize swaps cleanly between the two modes (mirrors works-strip.ts).
@@ -38,9 +42,17 @@ export function setupFilmstrip(reduced: boolean): () => void {
   const mql = window.matchMedia(DESKTOP);
   let active: () => void = noop;
 
+  // A looping gallery (>2 items) drives its mobile vertical list with the shared
+  // Lenis `infinite` page scroll so it wraps endlessly like the mobile works
+  // strip. Finite galleries (1-2 items) and reduced-motion keep native scroll —
+  // native overflow can't wrap its scroll position, and setupScroll no-ops under
+  // reduced-motion anyway, so both fall through to `noop` here.
+  const loops = root.hasAttribute("data-filmstrip-loop") && !reduced;
+  const buildMobile = () =>
+    loops ? setupScroll(reduced, { infinite: true }) : noop;
+
   const build = () => {
-    // Below 1024px there is no scroller — the vertical list is native scroll.
-    active = mql.matches ? buildDesktop(root, track, reduced) : noop;
+    active = mql.matches ? buildDesktop(root, track, reduced) : buildMobile();
   };
 
   const rebuild = () => {

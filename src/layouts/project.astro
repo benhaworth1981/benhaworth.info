@@ -169,10 +169,41 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     margin: 0;
   }
 
-  /* Loop clones only fill the desktop wrap seam — the mobile gallery is finite,
-       so they never render below 1024px. */
+  /* Base: loop clones are hidden. They fill the desktop wrap seam (shown in the
+       ≥1024px block) and, on a looping gallery, the mobile wrap seam too (shown
+       in the max-width:1023px loop block below). Non-loop galleries never render
+       them. */
   .film__item[data-clone] {
     display: none;
+  }
+
+  /* ---- Loop path (>2 items) mobile: endless vertical list ----
+       The mobile list now wraps endlessly via the shared Lenis infinite scroll
+       (see filmstrip.ts), so show the duplicated clone copy to fill the seam —
+       identical copies make it invisible — and drop the bottom padding so the
+       item flow runs continuously into the wrapped copy (mirrors the works
+       grid). Top padding stays to clear the fixed Back bar. */
+  @media (max-width: 1023px) {
+    .film[data-filmstrip-loop] {
+      padding-bottom: 0;
+    }
+
+    .film[data-filmstrip-loop] .film__item[data-clone] {
+      display: block;
+    }
+  }
+
+  /* Reduced-motion mobile: native scroll can't run the infinite loop, so the
+       looping list stays finite — hide the clones again and restore the bottom
+       padding that clears the fixed Project info bar for the genuine last item. */
+  @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+    .film[data-filmstrip-loop] {
+      padding-bottom: calc(120px + env(safe-area-inset-bottom));
+    }
+
+    .film[data-filmstrip-loop] .film__item[data-clone] {
+      display: none;
+    }
   }
 
   .film__media {
