@@ -20,6 +20,6 @@
 	//    Settings → Variables and Secrets). Locally, `wrangler dev` reads both
 	//    from .dev.vars (see .dev.vars.example).
 	"vars": {
-		"CONTENT_VERSION": "published"
+		"CONTENT_VERSION": "draft"
 	}
 }
