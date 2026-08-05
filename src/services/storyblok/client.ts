@@ -1,3 +1,4 @@
+import { STORYBLOK_TOKEN } from "astro:env/server";
 import { contentVersion } from "./version";
 
 /**
@@ -14,7 +15,10 @@ import { contentVersion } from "./version";
 const CDN_STORIES = "https://api.storyblok.com/v2/cdn/stories";
 
 function token(): string {
-  const value = import.meta.env.STORYBLOK_TOKEN;
+  // Resolved at request time on Cloudflare (Worker env var / secret), at build
+  // time in the static export. astro:env already validates presence, but the
+  // guard keeps the failure message actionable if the schema ever loosens.
+  const value = STORYBLOK_TOKEN;
   if (!value) {
     throw new Error(
       "STORYBLOK_TOKEN is not set — cannot reach the Storyblok delivery API."

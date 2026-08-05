@@ -2,7 +2,7 @@
 import cloudflare from "@astrojs/cloudflare";
 import { storyblok } from "@storyblok/astro";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "astro/config";
+import { defineConfig, envField } from "astro/config";
 import { loadEnv } from "vite";
 
 const { STORYBLOK_TOKEN, SITE_URL, STATIC_BUILD } = loadEnv(
@@ -30,6 +30,25 @@ export default defineConfig({
           imageService: "cloudflare",
         }),
       }),
+  // The data layer reads these at RUNTIME (astro:env secrets resolve from the
+  // Worker's env vars/secrets on Cloudflare, from .env / .dev.vars locally), so
+  // the deployed site picks up dashboard changes — e.g. flipping CONTENT_VERSION
+  // to "published" or rotating the token — without a rebuild. In the static
+  // export they are read once at build time instead.
+  env: {
+    schema: {
+      CONTENT_VERSION: envField.enum({
+        access: "secret",
+        context: "server",
+        optional: true,
+        values: ["draft", "published"],
+      }),
+      STORYBLOK_TOKEN: envField.string({
+        access: "secret",
+        context: "server",
+      }),
+    },
+  },
   integrations: [
     storyblok({
       accessToken: STORYBLOK_TOKEN,

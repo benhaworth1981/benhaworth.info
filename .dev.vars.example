@@ -1,0 +1,5 @@
+# Local runtime env for `wrangler dev` / `pnpm preview:worker`.
+# Copy to .dev.vars and fill in. The deployed Worker gets these from
+# Cloudflare (STORYBLOK_TOKEN as a secret, CONTENT_VERSION as a var).
+STORYBLOK_TOKEN=
+CONTENT_VERSION=draft
