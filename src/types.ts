@@ -23,6 +23,17 @@ export interface GlobalsContent {
   nav: NavItemBlok[];
   seo_description: string;
   site_title: string;
+  /**
+   * "every" (default, absent = "every"): show on every full page load.
+   * "session": show once per browser session (sessionStorage flag set on
+   * dismissal, checked before the overlay is shown again).
+   */
+  splash_frequency?: "every" | "session";
+  /**
+   * Splash/intro overlay media (image, GIF, or video). Absent or an empty
+   * filename means the feature is off — no splash renders at all.
+   */
+  splash_media?: StoryblokAsset;
 }
 
 /** page content type — a list of body blocks. */
