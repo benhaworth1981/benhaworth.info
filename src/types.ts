@@ -31,6 +31,18 @@ export interface PageContent extends SbBlokData {
   component: "page";
 }
 
+/**
+ * A CMS colour value. Storyblok sends a plain hex string for a text field and an
+ * object for a colour-picker plugin (`{ color }`, some send `{ value }`); the
+ * field may also be missing entirely on stories saved before it existed. A
+ * literal null is tolerated at runtime too (it cannot be part of the type: the
+ * SbBlokData index signature disallows it).
+ * Normalized by `src/lib/theme.ts` — never read raw.
+ */
+export type ColorField =
+  | string
+  | { color?: string | null; value?: string | null };
+
 /** project content type (stories under works/). */
 export type ProjectSize = "small" | "medium" | "large" | "wide";
 
@@ -41,6 +53,8 @@ export interface GalleryItemBlok extends SbBlokData {
 }
 
 export interface ProjectContent extends SbBlokData {
+  /** Optional per-project page background. Absent → site default (#ffffff). */
+  background_color?: ColorField;
   categories: string[];
   component: "project";
   cover: StoryblokAsset;
@@ -55,6 +69,8 @@ export interface ProjectContent extends SbBlokData {
   /** Dedicated Project-info drawer copy; empty/undefined falls back to description. */
   info?: string;
   size: ProjectSize;
+  /** Optional per-project text colour. Absent → site default (#000000). */
+  text_color?: ColorField;
   title: string;
   year: string;
 }

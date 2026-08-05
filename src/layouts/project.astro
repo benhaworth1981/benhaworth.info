@@ -8,6 +8,7 @@ import {
   resized,
   srcset,
 } from "@/lib/image";
+import { pageTheme, themeStyle } from "@/lib/theme";
 import type { ProjectContent } from "@/types";
 
 interface Props {
@@ -38,9 +39,16 @@ const drawerLines = drawerText
 // richtext field is unset — treat that the same as "no credits".
 const hasCredits = (blok.credits?.content?.length ?? 0) > 0;
 const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
+
+// Optional per-project theme. Both fields are new and optional, so most stories
+// resolve to null → no style attribute → markup identical to before. When set,
+// the two authored colours plus the derived muted/tint tones land as custom
+// properties on <body>, which every rule below reads with a site-default
+// fallback (page background, Back / Project info bars, captions, info drawer).
+const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
 ---
 
-<Base activePath="/" showNav={false} title={blok.title}>
+<Base activePath="/" pageStyle={themeVars} showNav={false} title={blok.title}>
   <a class="back" href="/"><span class="back__label">Back</span></a>
 
   <div
@@ -128,7 +136,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 
 <style>
   /* Full-width white bar across the top edge — masks content scrolling under
-         it so the link stays legible over imagery. Link label centered inside. */
+           it so the link stays legible over imagery. Link label centered inside. */
   .back {
     position: fixed;
     top: 0;
@@ -138,8 +146,8 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     display: flex;
     justify-content: center;
     padding: 24px 0;
-    color: var(--color-ink);
-    background: #ffffff;
+    color: var(--page-ink, var(--color-ink));
+    background: var(--page-bg, #ffffff);
     view-transition-name: back-chrome;
   }
 
@@ -152,9 +160,9 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* ---- Mobile / tablet (<1024px): vertical native-scroll list ----
-         Normal page flow, one item per row at its natural aspect ratio, full-width
-         within 16px side margins, caption below. Top / bottom padding clears the
-         fixed Back and Project info bars. Mirrors the mobile works list. */
+           Normal page flow, one item per row at its natural aspect ratio, full-width
+           within 16px side margins, caption below. Top / bottom padding clears the
+           fixed Back and Project info bars. Mirrors the mobile works list. */
   .film {
     padding: 88px 16px calc(120px + env(safe-area-inset-bottom));
   }
@@ -170,19 +178,19 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* Base: loop clones are hidden. They fill the desktop wrap seam (shown in the
-       ≥1024px block) and, on a looping gallery, the mobile wrap seam too (shown
-       in the max-width:1023px loop block below). Non-loop galleries never render
-       them. */
+         ≥1024px block) and, on a looping gallery, the mobile wrap seam too (shown
+         in the max-width:1023px loop block below). Non-loop galleries never render
+         them. */
   .film__item[data-clone] {
     display: none;
   }
 
   /* ---- Loop path (>2 items) mobile: endless vertical list ----
-       The mobile list now wraps endlessly via the shared Lenis infinite scroll
-       (see filmstrip.ts), so show the duplicated clone copy to fill the seam —
-       identical copies make it invisible — and drop the bottom padding so the
-       item flow runs continuously into the wrapped copy (mirrors the works
-       grid). Top padding stays to clear the fixed Back bar. */
+         The mobile list now wraps endlessly via the shared Lenis infinite scroll
+         (see filmstrip.ts), so show the duplicated clone copy to fill the seam —
+         identical copies make it invisible — and drop the bottom padding so the
+         item flow runs continuously into the wrapped copy (mirrors the works
+         grid). Top padding stays to clear the fixed Back bar. */
   @media (max-width: 1023px) {
     .film[data-filmstrip-loop] {
       padding-bottom: 0;
@@ -194,8 +202,8 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* Reduced-motion mobile: native scroll can't run the infinite loop, so the
-       looping list stays finite — hide the clones again and restore the bottom
-       padding that clears the fixed Project info bar for the genuine last item. */
+         looping list stays finite — hide the clones again and restore the bottom
+         padding that clears the fixed Project info bar for the genuine last item. */
   @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
     .film[data-filmstrip-loop] {
       padding-bottom: calc(120px + env(safe-area-inset-bottom));
@@ -209,7 +217,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   .film__media {
     width: 100%;
     overflow: hidden;
-    background: #f4f4f4;
+    background: var(--page-tint, #f4f4f4);
   }
 
   .film__media img,
@@ -228,16 +236,16 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   .film__cap-title {
-    color: var(--color-ink);
+    color: var(--page-ink, var(--color-ink));
   }
 
   .film__cap-index {
-    color: var(--color-muted);
+    color: var(--page-muted, var(--color-muted));
   }
 
   /* ---- Desktop (≥1024px): fixed full-viewport HORIZONTAL filmstrip ----
-         70vh-tall items, vertically centred, driven by the lerp scroller in
-         filmstrip.ts. Unchanged from the original behaviour. */
+           70vh-tall items, vertically centred, driven by the lerp scroller in
+           filmstrip.ts. Unchanged from the original behaviour. */
   @media (min-width: 1024px) {
     .film {
       position: fixed;
@@ -272,8 +280,8 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* Reduced-motion desktop uses the native finite horizontal scroll (see
-       filmstrip.ts) — it can't loop, so drop the clones back to a single finite
-       set rather than showing the gallery twice. */
+         filmstrip.ts) — it can't loop, so drop the clones back to a single finite
+         set rather than showing the gallery twice. */
   @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
     .film__item[data-clone] {
       display: none;
@@ -281,8 +289,8 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* Full-width white bar across the bottom edge (same treatment as site-nav).
-         z-index 50 keeps it above the drawer (z-index 45), which is white too so
-         the toggle reads as the drawer's bottom bar when the drawer is open. */
+           z-index 50 keeps it above the drawer (z-index 45), which is white too so
+           the toggle reads as the drawer's bottom bar when the drawer is open. */
   .info-toggle {
     position: fixed;
     right: 0;
@@ -293,9 +301,9 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     justify-content: center;
     padding: 20px 0 calc(24px + env(safe-area-inset-bottom));
     font: inherit;
-    color: var(--color-ink);
+    color: var(--page-ink, var(--color-ink));
     cursor: pointer;
-    background: #ffffff;
+    background: var(--page-bg, #ffffff);
     border: 0;
     view-transition-name: info-chrome;
   }
@@ -309,7 +317,7 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
   }
 
   /* Bottom-edge drawer — no backdrop, filmstrip stays visible in the strip
-                 above it. Height sits in the 70-75vh band the client asked for. */
+                   above it. Height sits in the 70-75vh band the client asked for. */
   .info-drawer {
     position: fixed;
     right: 0;
@@ -319,10 +327,10 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
     height: 73vh;
     max-height: 75vh;
     /* Extra bottom padding clears the fixed info-toggle bar (which sits above
-           the drawer) so "Close info" never overlaps the drawer text. */
+             the drawer) so "Close info" never overlaps the drawer text. */
     padding: 24px 24px calc(88px + env(safe-area-inset-bottom));
     overflow-y: auto;
-    background: #ffffff;
+    background: var(--page-bg, #ffffff);
     transform: translateY(100%);
     transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -353,16 +361,16 @@ const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 
   .info-drawer__title {
     margin: 0;
-    color: var(--color-ink);
+    color: var(--page-ink, var(--color-ink));
   }
 
   .info-drawer__desc {
     margin: 0;
-    color: var(--color-muted);
+    color: var(--page-muted, var(--color-muted));
   }
 
   .info-drawer__credits {
-    color: var(--color-muted);
+    color: var(--page-muted, var(--color-muted));
   }
 
   .info-drawer__credits :global(p) {

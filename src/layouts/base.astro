@@ -7,12 +7,25 @@ interface Props {
   /** Which nav link should read as active; defaults to the current path. */
   activePath?: string;
   description?: string;
+  /**
+   * Inline declarations for the <body> element — used by project pages to set
+   * their CMS-driven theme custom properties (--page-bg / --page-ink / …) so the
+   * whole page, including the fixed chrome, inherits them. Undefined on unthemed
+   * pages, which then render no style attribute at all.
+   */
+  pageStyle?: string;
   /** Project pages hide the site nav in favour of their own controls. */
   showNav?: boolean;
   title?: string;
 }
 
-const { title, description, activePath, showNav = true } = Astro.props;
+const {
+  title,
+  description,
+  activePath,
+  pageStyle,
+  showNav = true,
+} = Astro.props;
 const globals = await getGlobals();
 
 const pageTitle = title
@@ -45,7 +58,7 @@ const current = normalize(activePath ?? Astro.url.pathname);
     </script>
     <ClientRouter />
   </head>
-  <body>
+  <body style={pageStyle}>
     <main>
       <slot />
     </main>

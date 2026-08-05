@@ -23,8 +23,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     line-height: 16px;
-    color: var(--color-ink);
-    background-color: #ffffff;
+    /* Themed project pages set --page-ink / --page-bg on <body> (see
+       src/lib/theme.ts); every other page falls back to the site defaults, so
+       the rendered result is unchanged when the custom properties are absent. */
+    color: var(--page-ink, var(--color-ink));
+    background-color: var(--page-bg, #ffffff);
   }
 
   a {
