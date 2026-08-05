@@ -2,23 +2,23 @@ import { createHorizontalScroll } from "./horizontal-scroll";
 import { setupScroll } from "./motion";
 import { playWhileVisible, preloadNearby } from "./video-warmup";
 
-const DESKTOP = "(min-width: 1024px)";
+const DESKTOP = "(min-width: 768px)";
 
 const noop = () => {
   // no-op
 };
 
 /**
- * Project filmstrip. Desktop (≥1024px) is a fixed full-viewport HORIZONTAL
+ * Project filmstrip. Desktop (≥768px) is a fixed full-viewport HORIZONTAL
  * scroller: vertical wheel/drag/keyboard drives smooth lerped horizontal
- * travel (reduced-motion falls back to native horizontal scroll). Below 1024px
+ * travel (reduced-motion falls back to native horizontal scroll). Below 768px
  * the gallery is a vertical list in normal page flow (CSS only — no transform
  * scroller), matching the mobile works list. On a >2-item gallery
  * (`data-filmstrip-loop`) the mobile list loops endlessly via the shared Lenis
  * `infinite` page scroll, exactly like the mobile works strip; 1-2-item
  * galleries and reduced-motion keep native finite scroll.
  *
- * Re-runs its own build when the viewport crosses the 1024px breakpoint so a
+ * Re-runs its own build when the viewport crosses the 768px breakpoint so a
  * resize swaps cleanly between the two modes (mirrors works-strip.ts).
  *
  * Gallery videos ship with `autoplay` for no-JS, but browsers never fire it for

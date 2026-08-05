@@ -8,7 +8,7 @@ import {
   resized,
   srcset,
 } from "@/lib/image";
-import { pageTheme, themeStyle } from "@/lib/theme";
+import { INVERTED_THEME, pageTheme, themeStyle } from "@/lib/theme";
 import type { ProjectContent } from "@/types";
 
 interface Props {
@@ -40,16 +40,28 @@ const drawerLines = drawerText
 const hasCredits = (blok.credits?.content?.length ?? 0) > 0;
 const creditsHtml = hasCredits ? renderRichText(blok.credits) : null;
 
-// Optional per-project theme. Both fields are new and optional, so most stories
+// Optional per-project theme. All three fields are optional, so most stories
 // resolve to null → no style attribute → markup identical to before. When set,
-// the two authored colours plus the derived muted/tint tones land as custom
-// properties on <body>, which every rule below reads with a site-default
-// fallback (page background, Back / Project info bars, captions, info drawer).
-const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
+// the two colours plus the derived muted/tint tones land as custom properties on
+// <body>, which every rule below reads with a site-default fallback (page
+// background, Back / Project info bars, captions, info drawer).
+//
+// `invert` is the one-click black-page preset and takes priority over the two
+// colour fields, which are then ignored entirely (see INVERTED_THEME).
+const themeVars = themeStyle(
+  blok.invert
+    ? INVERTED_THEME
+    : pageTheme(blok.background_color, blok.text_color)
+);
 ---
 
-<Base activePath="/" pageStyle={themeVars} showNav={false} title={blok.title}>
-  <a class="back" href="/"><span class="back__label">Back</span></a>
+<Base
+  activePath="/works"
+  pageStyle={themeVars}
+  showNav={false}
+  title={blok.title}
+>
+  <a class="back" href="/works"><span class="back__label">Back</span></a>
 
   <div
     class="film"
@@ -136,7 +148,7 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
 
 <style>
   /* Full-width white bar across the top edge — masks content scrolling under
-           it so the link stays legible over imagery. Link label centered inside. */
+             it so the link stays legible over imagery. Link label centered inside. */
   .back {
     position: fixed;
     top: 0;
@@ -159,10 +171,10 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
     opacity: 0.55;
   }
 
-  /* ---- Mobile / tablet (<1024px): vertical native-scroll list ----
-           Normal page flow, one item per row at its natural aspect ratio, full-width
-           within 16px side margins, caption below. Top / bottom padding clears the
-           fixed Back and Project info bars. Mirrors the mobile works list. */
+  /* ---- Mobile / tablet (<768px): vertical native-scroll list ----
+             Normal page flow, one item per row at its natural aspect ratio, full-width
+             within 16px side margins, caption below. Top / bottom padding clears the
+             fixed Back and Project info bars. Mirrors the mobile works list. */
   .film {
     padding: 88px 16px calc(120px + env(safe-area-inset-bottom));
   }
@@ -178,20 +190,20 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
   }
 
   /* Base: loop clones are hidden. They fill the desktop wrap seam (shown in the
-         ≥1024px block) and, on a looping gallery, the mobile wrap seam too (shown
-         in the max-width:1023px loop block below). Non-loop galleries never render
-         them. */
+           ≥768px block) and, on a looping gallery, the mobile wrap seam too (shown
+           in the max-width:767px loop block below). Non-loop galleries never render
+           them. */
   .film__item[data-clone] {
     display: none;
   }
 
   /* ---- Loop path (>2 items) mobile: endless vertical list ----
-         The mobile list now wraps endlessly via the shared Lenis infinite scroll
-         (see filmstrip.ts), so show the duplicated clone copy to fill the seam —
-         identical copies make it invisible — and drop the bottom padding so the
-         item flow runs continuously into the wrapped copy (mirrors the works
-         grid). Top padding stays to clear the fixed Back bar. */
-  @media (max-width: 1023px) {
+           The mobile list now wraps endlessly via the shared Lenis infinite scroll
+           (see filmstrip.ts), so show the duplicated clone copy to fill the seam —
+           identical copies make it invisible — and drop the bottom padding so the
+           item flow runs continuously into the wrapped copy (mirrors the works
+           grid). Top padding stays to clear the fixed Back bar. */
+  @media (max-width: 767px) {
     .film[data-filmstrip-loop] {
       padding-bottom: 0;
     }
@@ -202,9 +214,9 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
   }
 
   /* Reduced-motion mobile: native scroll can't run the infinite loop, so the
-         looping list stays finite — hide the clones again and restore the bottom
-         padding that clears the fixed Project info bar for the genuine last item. */
-  @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+           looping list stays finite — hide the clones again and restore the bottom
+           padding that clears the fixed Project info bar for the genuine last item. */
+  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
     .film[data-filmstrip-loop] {
       padding-bottom: calc(120px + env(safe-area-inset-bottom));
     }
@@ -243,10 +255,10 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
     color: var(--page-muted, var(--color-muted));
   }
 
-  /* ---- Desktop (≥1024px): fixed full-viewport HORIZONTAL filmstrip ----
-           70vh-tall items, vertically centred, driven by the lerp scroller in
-           filmstrip.ts. Unchanged from the original behaviour. */
-  @media (min-width: 1024px) {
+  /* ---- Desktop (≥768px): fixed full-viewport HORIZONTAL filmstrip ----
+             70vh-tall items, vertically centred, driven by the lerp scroller in
+             filmstrip.ts. Unchanged from the original behaviour. */
+  @media (min-width: 768px) {
     .film {
       position: fixed;
       inset: 0;
@@ -280,17 +292,17 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
   }
 
   /* Reduced-motion desktop uses the native finite horizontal scroll (see
-         filmstrip.ts) — it can't loop, so drop the clones back to a single finite
-         set rather than showing the gallery twice. */
-  @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+           filmstrip.ts) — it can't loop, so drop the clones back to a single finite
+           set rather than showing the gallery twice. */
+  @media (min-width: 768px) and (prefers-reduced-motion: reduce) {
     .film__item[data-clone] {
       display: none;
     }
   }
 
   /* Full-width white bar across the bottom edge (same treatment as site-nav).
-           z-index 50 keeps it above the drawer (z-index 45), which is white too so
-           the toggle reads as the drawer's bottom bar when the drawer is open. */
+             z-index 50 keeps it above the drawer (z-index 45), which is white too so
+             the toggle reads as the drawer's bottom bar when the drawer is open. */
   .info-toggle {
     position: fixed;
     right: 0;
@@ -317,7 +329,7 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
   }
 
   /* Bottom-edge drawer — no backdrop, filmstrip stays visible in the strip
-                   above it. Height sits in the 70-75vh band the client asked for. */
+                     above it. Height sits in the 70-75vh band the client asked for. */
   .info-drawer {
     position: fixed;
     right: 0;
@@ -327,7 +339,7 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
     height: 73vh;
     max-height: 75vh;
     /* Extra bottom padding clears the fixed info-toggle bar (which sits above
-             the drawer) so "Close info" never overlaps the drawer text. */
+               the drawer) so "Close info" never overlaps the drawer text. */
     padding: 24px 24px calc(88px + env(safe-area-inset-bottom));
     overflow-y: auto;
     background: var(--page-bg, #ffffff);
@@ -345,7 +357,7 @@ const themeVars = themeStyle(pageTheme(blok.background_color, blok.text_color));
     gap: 48px;
   }
 
-  @media (min-width: 1024px) {
+  @media (min-width: 768px) {
     .info-drawer__inner {
       flex-direction: row;
     }

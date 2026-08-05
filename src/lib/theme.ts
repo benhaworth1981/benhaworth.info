@@ -15,6 +15,14 @@ export interface PageTheme {
 }
 
 /**
+ * The `project.invert` preset: the site defaults swapped, i.e. a black page with
+ * white text. It is a fixed pair rather than two CMS colours precisely so the
+ * one-click switch can never produce an unreadable combination — which is why it
+ * WINS over background_color / text_color wherever both are set.
+ */
+export const INVERTED_THEME: PageTheme = { bg: DEFAULT_INK, ink: DEFAULT_BG };
+
+/**
  * Normalizes one CMS colour field. The `project` component's colour fields may
  * arrive as a plain hex string ("#000000", possibly padded with whitespace) or
  * as an object from a colour-picker plugin (`{ color }` or `{ value }`), and may

@@ -8,7 +8,7 @@ import {
   writeScrollPos,
 } from "./scroll-position";
 
-const DESKTOP = "(min-width: 1024px)";
+const DESKTOP = "(min-width: 768px)";
 const REVEAL_SELECTOR = "[data-reveal]";
 
 const noop = () => {
@@ -16,14 +16,14 @@ const noop = () => {
 };
 
 /**
- * Home works strip. Desktop (≥1024px) is a full-viewport HORIZONTAL scroller:
+ * Works strip (`/works`). Desktop (≥768px) is a full-viewport HORIZONTAL scroller:
  * vertical wheel drives smooth lerped horizontal travel, columns reveal as they
  * enter. Mobile/tablet delegates to the shared vertical Lenis scroll + reveals.
  *
  * Reduced-motion desktop falls back to native horizontal scroll (no lerp, no
  * reveal); reduced-motion mobile falls back to the native vertical list.
  *
- * Re-runs its own build when the viewport crosses the 1024px breakpoint so a
+ * Re-runs its own build when the viewport crosses the 768px breakpoint so a
  * resize swaps cleanly between the two modes.
  *
  * Both modes remember their scroll position in sessionStorage (separate keys per

@@ -127,7 +127,7 @@ const isClickable = (content: ProjectContent) =>
                       decoding="async"
                       height={dims?.height}
                       loading={index < 3 ? "eager" : "lazy"}
-                      sizes="(min-width:1024px) 40vw, (min-width:768px) 60vw, 90vw"
+                      sizes="(min-width:1200px) 46vw, (min-width:768px) 75vw, 90vw"
                       src={resized(content.cover.filename, 800)}
                       srcset={srcset(content.cover.filename)}
                       width={dims?.width}
@@ -143,11 +143,11 @@ const isClickable = (content: ProjectContent) =>
 </section>
 
 <style>
-  /* ---- Mobile / tablet (<1024px): vertical single column ---- */
+  /* ---- Mobile / tablet (<768px): vertical single column ---- */
   /* No bottom padding on the looping (motion) path: the mobile list now wraps
-         endlessly, so nothing sits "below" it — the fixed nav is a white bar that
-         masks whatever scrolls under it. Reduced-motion mobile stays finite and
-         restores the bottom padding (see the reduced-motion block below). */
+           endlessly, so nothing sits "below" it — the fixed nav is a white bar that
+           masks whatever scrolls under it. Reduced-motion mobile stays finite and
+           restores the bottom padding (see the reduced-motion block below). */
   .works {
     padding: 80px 16px 0;
   }
@@ -162,21 +162,21 @@ const isClickable = (content: ProjectContent) =>
   }
 
   /* Flex column so the caption can sit BELOW the image on mobile via `order`
-         (client: text under image, tighter). Desktop restores caption-on-top. */
+           (client: text under image, tighter). Desktop restores caption-on-top. */
   .works__link {
     display: flex;
     flex-direction: column;
   }
 
   /* Mobile now loops endlessly (Lenis infinite, works page only), so the
-         duplicated clone copy is shown to fill the wrap — identical copies make the
-         seam invisible. Reduced-motion mobile can't loop and hides them again. */
+           duplicated clone copy is shown to fill the wrap — identical copies make the
+           seam invisible. Reduced-motion mobile can't loop and hides them again. */
   .works__col[data-clone] {
     display: block;
   }
 
   /* Image first, caption below with a tight 12px gap (matches the filmstrip
-         caption spacing) — replaces the old large gap above the image. */
+           caption spacing) — replaces the old large gap above the image. */
   .works__media-wrap {
     order: 1;
   }
@@ -189,9 +189,9 @@ const isClickable = (content: ProjectContent) =>
   }
 
   /* Reduced-motion mobile: native scroll can't run the infinite loop, so the
-         list stays finite — hide the loop clones and restore the bottom padding
-         that clears the fixed nav for the genuine last item. */
-  @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+           list stays finite — hide the loop clones and restore the bottom padding
+           that clears the fixed nav for the genuine last item. */
+  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
     .works {
       padding-bottom: 140px;
     }
@@ -244,8 +244,8 @@ const isClickable = (content: ProjectContent) =>
     clip: rect(0, 0, 0, 0);
   }
 
-  /* ---- Desktop (≥1024px): full-viewport HORIZONTAL strip ---- */
-  @media (min-width: 1024px) {
+  /* ---- Desktop (≥768px): full-viewport HORIZONTAL strip ---- */
+  @media (min-width: 768px) {
     .works {
       position: fixed;
       inset: 0;
