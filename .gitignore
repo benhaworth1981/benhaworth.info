@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 .dev.vars
 .DS_Store
+
+# wrangler generated state (deploy-config redirect, dev cache)
+.wrangler/
