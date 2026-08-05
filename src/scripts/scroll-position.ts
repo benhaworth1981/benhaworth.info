@@ -1,5 +1,5 @@
 /**
- * Session-scoped scroll-position memory for the home works strip.
+ * Session-scoped scroll-position memory for the works strip (`/works`).
  *
  * The client asked to "go back to where you were on the carousel": navigating
  * strip -> project -> Back must resume the strip where it was left. Astro's view

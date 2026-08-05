@@ -34,14 +34,17 @@ https://basora.info (studied 2026-07-21).
 
 ## Pages
 
-### 1. Home = Works strip (`/`, story `home`) — HORIZONTAL scroll on desktop
+### 1. Works strip (`/works`, story `home`) — HORIZONTAL scroll on desktop
+
+Canonical URL is `/works`. `/` is the OPTIONAL splash landing page (§1a) and
+redirects here (302) when no splash story is set.
 
 Figma frames give the per-column composition (caption block + image sizes):
 37:2710 (desktop), 2024:154 (mobile). Motion reference: basora.info/works and
 Sam's screen recording (studied frame-by-frame 2026-07-21) — the works page is
 a full-viewport HORIZONTAL scroller, not a vertical grid.
 
-Desktop (≥1024px):
+Desktop (≥768px):
 - One viewport-height strip, no vertical scroll. Each project is a full-height
   column ~660px wide (basora uses 750px at 1280 — roughly half the viewport;
   ~46vw capped 560–720px works).
@@ -62,14 +65,28 @@ Desktop (≥1024px):
 - Fixed bottom-center nav unchanged.
 - Project order = story order (De Mamiel, Nike Vomero 17, TNF x Yinka Ilori, …).
 
-Mobile/tablet (<1024px): vertical single column exactly per Figma mobile frame
+Mobile (<768px): vertical single column exactly per Figma mobile frame
 2024:154 — caption above image, ~16px margins, Lenis vertical smooth scroll,
-reveal on enter.
+reveal on enter. 768px is THE mobile/desktop switch, shared by the works strip
+and the project filmstrip (CSS media queries + the matchMedia constants in
+`src/scripts/works-strip.ts` / `filmstrip.ts` — keep them in step).
 
 Page transition (from video): navigating works ↔ project slides vertically —
 the incoming page rises from the bottom (~0.5s power2 curve) while the outgoing
 sits beneath; other routes cross-fade. Implement with Astro view-transition CSS
 (named animations), falling back to cross-fade where unsupported.
+
+### 1a. Splash landing (`/`, OPTIONAL story `splash`) — basora root pattern
+
+Renders only when the `splash` story exists and carries usable media; otherwise
+`/` redirects to `/works` (302 in SSR; the static export renders the works strip
+inline, since there is no server to redirect). Either/or media: any video set →
+full-screen `mobile_video` (<768px) / `desktop_video` (≥768px), autoplay muted
+loop playsinline, each falling back to the other when only one is uploaded;
+otherwise `image` → full-bleed still. Media is `object-fit: cover`, white
+letterbox, and the WHOLE area is a link to `/works` (click anywhere to enter,
+with the usual conveyor transition). The bottom site-nav stays visible so
+visitors can also jump straight to About/Works/Contact.
 
 ### 2. Project detail (`/works/[slug]`, `project` content type)
 
@@ -80,7 +97,7 @@ No Figma frame — follow basora's works detail pattern exactly, restyled to our
   trackpad horizontal pan and keyboard arrows).
 - Each item has a small caption below-left: line 1 = item caption, line 2 =
   `<n> - <total>` in #3d3d3d.
-- `Back` link fixed top-center (12px) → returns to home grid.
+- `Back` link fixed top-center (12px) → returns to the works strip (`/works`).
 - `Project info` fixed bottom-center → toggles a white overlay panel with the
   caption block (title — year, description) and optional credits richtext;
   close via same button ("Close") or Esc. Fade 0.3s.
@@ -129,8 +146,13 @@ Content types (root):
   (options: Brand Identity, Campaign, Creative Direction, Digital, Editorial,
   Event, Packaging, Strategy), `cover` (asset image/video — the grid media),
   `size` (option: small | medium | large | wide — grid render size),
-  `gallery` (blocks of `galleryItem`), `credits` (richtext, optional).
+  `gallery` (blocks of `galleryItem`), `credits` (richtext, optional),
+  `background_color` / `text_color` (optional page theme), `invert` (boolean —
+  black page / white text; WINS over the two colour fields when on).
   Stories live under `works/` folder, slug = kebab title.
+- `splash` — OPTIONAL story `splash` (§1a): `desktop_video` (asset),
+  `mobile_video` (asset, optional — falls back to `desktop_video`), `image`
+  (asset). Videos win over the image; no usable media = no landing page.
 - `globals` — story `globals/settings`: `nav` (blocks of `navItem {label, link}`),
   `site_title`, `seo_description`, `location_label` ("LONDON").
 

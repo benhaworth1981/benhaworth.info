@@ -23,17 +23,26 @@ export interface GlobalsContent {
   nav: NavItemBlok[];
   seo_description: string;
   site_title: string;
-  /**
-   * "every" (default, absent = "every"): show on every full page load.
-   * "session": show once per browser session (sessionStorage flag set on
-   * dismissal, checked before the overlay is shown again).
-   */
-  splash_frequency?: "every" | "session";
-  /**
-   * Splash/intro overlay media (image, GIF, or video). Absent or an empty
-   * filename means the feature is off — no splash renders at all.
-   */
-  splash_media?: StoryblokAsset;
+}
+
+/**
+ * splash content type — the OPTIONAL landing page at `/` (story `splash`).
+ * Absent story, or one with no usable media, means the site has no landing page
+ * and `/` resolves to the works strip instead (see src/pages/index.astro).
+ *
+ * Either/or: any video set → video route (`mobile_video` below the mobile
+ * breakpoint, `desktop_video` at/above it, each falling back to the other when
+ * only one is set); otherwise `image` set → static image route.
+ *
+ * Storyblok sends an unset asset field as `null` or as an object with a null
+ * filename, neither of which the SbBlokData index signature can express — read
+ * these through `src/lib/splash.ts`, never raw.
+ */
+export interface SplashContent extends SbBlokData {
+  component: "splash";
+  desktop_video?: StoryblokAsset;
+  image?: StoryblokAsset;
+  mobile_video?: StoryblokAsset;
 }
 
 /** page content type — a list of body blocks. */
@@ -79,6 +88,11 @@ export interface ProjectContent extends SbBlokData {
   grid_aspect?: string;
   /** Dedicated Project-info drawer copy; empty/undefined falls back to description. */
   info?: string;
+  /**
+   * One-click inverted page (black background / white text). When on it WINS
+   * over background_color / text_color — see src/lib/theme.ts INVERTED_THEME.
+   */
+  invert?: boolean;
   size: ProjectSize;
   /** Optional per-project text colour. Absent → site default (#000000). */
   text_color?: ColorField;

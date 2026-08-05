@@ -1,0 +1,23 @@
+---
+import { getLiveStory } from "@storyblok/astro";
+import StoryblokComponent from "@storyblok/astro/StoryblokComponent.astro";
+import { getStory } from "@/services/storyblok/get-story";
+
+// Canonical URL of the works strip. `/` is now the optional splash landing page
+// (src/pages/index.astro), which links here and falls back here when no splash
+// story is set. Renders the `home` story exactly as `/` used to.
+//
+// This is a STATIC file route, so Astro matches it ahead of the [...slug].astro
+// catch-all for /works exactly; /works/<slug> still falls through to the
+// catch-all and resolves the project story as before. In the static export it
+// prerenders itself — no getStaticPaths entry is needed (and the catch-all
+// deliberately does not list "works").
+const live = import.meta.env.STATIC_BUILD ? null : await getLiveStory(Astro);
+const story = live ?? (await getStory("home"));
+
+if (!story) {
+  return new Response("Home story not found", { status: 404 });
+}
+---
+
+<StoryblokComponent blok={story.content} />

@@ -1,0 +1,141 @@
+---
+import { storyblokEditable } from "@storyblok/astro";
+import Base from "@/layouts/base.astro";
+import { parseDimensions, resized, srcset } from "@/lib/image";
+import { splashMedia } from "@/lib/splash";
+import type { SplashContent } from "@/types";
+
+interface Props {
+  blok: SplashContent;
+}
+
+const { blok } = Astro.props;
+
+// `/` only renders this layout when the media resolves (src/pages/index.astro
+// redirects to /works otherwise), but the story is also reachable through the
+// catch-all at /splash, where the fields may be empty — hence the null branch.
+const media = splashMedia(blok);
+const image = media?.image ?? null;
+const desktopVideo = media?.desktopVideo ?? null;
+const mobileVideo = media?.mobileVideo ?? null;
+
+// One upload used for both breakpoints (or only one field filled, which the
+// resolver mirrors) renders a SINGLE <video> with no media-query classes — no
+// duplicate element, no duplicate download, and splash-video.ts stays out of it.
+const isSingleVideo =
+  desktopVideo !== null && desktopVideo.filename === mobileVideo?.filename;
+
+const imageDims = image ? parseDimensions(image.filename) : null;
+---
+
+<!-- activePath is a path no nav item can match: the splash is not a nav
+     destination, so every link in the bottom nav (Works included) must stay
+     clickable here rather than greying out as "current". -->
+<Base activePath="/splash" showNav>
+  <a class="splash" href="/works" {...storyblokEditable(blok)}>
+    <span class="splash__label">Enter site</span>
+
+    {isSingleVideo && desktopVideo && (
+        <video
+          autoplay
+          class="splash__media"
+          loop
+          muted
+          playsinline
+          preload="auto"
+          src={desktopVideo.filename}
+        />
+      )}
+
+    {!isSingleVideo && desktopVideo && (
+        <video
+          autoplay
+          class="splash__media splash__media--desktop"
+          data-splash-video="desktop"
+          loop
+          muted
+          playsinline
+          preload="auto"
+          src={desktopVideo.filename}
+        />
+      )}
+
+    {!isSingleVideo && mobileVideo && (
+        <video
+          autoplay
+          class="splash__media splash__media--mobile"
+          data-splash-video="mobile"
+          loop
+          muted
+          playsinline
+          preload="auto"
+          src={mobileVideo.filename}
+        />
+      )}
+
+    {image && (
+        <img
+          alt={image.alt ?? ""}
+          class="splash__media"
+          height={imageDims?.height}
+          sizes="100vw"
+          src={resized(image.filename, 1600)}
+          srcset={srcset(image.filename)}
+          width={imageDims?.width}
+        />
+      )}
+  </a>
+</Base>
+
+<style>
+  /* Full-viewport media, the whole of it a link into the site (basora: click
+       anywhere to enter). Fixed rather than 100dvh so the page never scrolls and
+       mobile browser chrome can't reveal a strip of background. White letterbox
+       matches the rest of the site; z-index stays below the fixed nav (50), which
+       reads as the usual white bar over the media. */
+  .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    background: #ffffff;
+  }
+
+  .splash__media {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Visually-hidden accessible name for the link. */
+  .splash__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    white-space: nowrap;
+    border: 0;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  /* Both videos are server-rendered so the right one is in the markup with no
+       client-side src swap (no jank, no CLS) and no-JS visitors still get a
+       playing loop. CSS shows exactly one; src/scripts/splash-video.ts pauses the
+       hidden one so it stops buffering. Mobile-first: desktop hidden by default. */
+  .splash__media--desktop {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .splash__media--mobile {
+      display: none;
+    }
+
+    .splash__media--desktop {
+      display: block;
+    }
+  }
+</style>

@@ -1,17 +1,44 @@
 ---
+import type { ISbStoryData } from "@storyblok/astro";
 import { getLiveStory } from "@storyblok/astro";
 import StoryblokComponent from "@storyblok/astro/StoryblokComponent.astro";
+import { splashMedia } from "@/lib/splash";
 import { getStory } from "@/services/storyblok/get-story";
+import type { PageContent, SplashContent } from "@/types";
 
-// getLiveStory serves Visual-Editor previews (its locals type is compatible
-// with Cloudflare's Runtime, unlike getPayload); falls back to the CDN fetch.
-// A static build has no request cycle, so skip straight to the CDN fetch.
+// `/` is the OPTIONAL basora-style landing page: a full-screen looping video (or
+// a still image) that links into the site. It renders only when the `splash`
+// story exists AND carries usable media; otherwise the works strip is the real
+// landing page and we hand over to its canonical URL, /works.
+//
+// getLiveStory serves Visual-Editor previews (its locals type is compatible with
+// Cloudflare's Runtime, unlike getPayload); a static build has no request cycle,
+// so it skips straight to the CDN fetch. Only a live payload for the `splash`
+// story itself is used here — previewing any other story must not hijack `/`.
 const live = import.meta.env.STATIC_BUILD ? null : await getLiveStory(Astro);
-const story = live ?? (await getStory("home"));
+const liveSplash =
+  live?.content.component === "splash"
+    ? (live as ISbStoryData<SplashContent>)
+    : null;
+const splash = liveSplash ?? (await getStory<SplashContent>("splash"));
+const splashContent = splashMedia(splash?.content) ? splash?.content : null;
 
-if (!story) {
-  return new Response("Home story not found", { status: 404 });
+// Fallback path: SSR redirects to /works (302 — the landing page can be added or
+// removed in the CMS at any time, so it must never be cached as permanent). The
+// static export has no server to redirect with, so it renders the same `home`
+// story /works does, inline.
+let homeContent: PageContent | null = null;
+if (!splashContent) {
+  if (!import.meta.env.STATIC_BUILD) {
+    return Astro.redirect("/works", 302);
+  }
+  const home = await getStory<PageContent>("home");
+  if (!home) {
+    return new Response("Home story not found", { status: 404 });
+  }
+  homeContent = home.content;
 }
 ---
 
-<StoryblokComponent blok={story.content} />
+{splashContent && <StoryblokComponent blok={splashContent} />}
+{homeContent && <StoryblokComponent blok={homeContent} />}

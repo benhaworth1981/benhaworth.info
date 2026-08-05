@@ -4,9 +4,10 @@
  * (basora pattern: forward = old exits up / new rises from the bottom,
  * back = old drops down / new descends from the top).
  *
- * Direction is derived from a vertical route ranking rather than history:
- * home (works strip) sits at the top, project pages just beneath it, then
- * about, then contact.
+ * Direction is derived from a vertical route ranking rather than history. The
+ * splash landing page (`/`) is the shallowest, so entering the site from it
+ * reads as forward (the works strip rises in from the bottom); then the works
+ * strip, then a project detail beneath it, then about, then contact.
  */
 const rankOf = (pathname: string): number => {
   const path =
@@ -16,16 +17,19 @@ const rankOf = (pathname: string): number => {
   if (path === "" || path === "/") {
     return 0;
   }
-  if (path.startsWith("/works")) {
+  if (path === "/works") {
     return 1;
   }
-  if (path === "/about") {
+  if (path.startsWith("/works/")) {
     return 2;
   }
-  if (path === "/contact") {
+  if (path === "/about") {
     return 3;
   }
-  return 4;
+  if (path === "/contact") {
+    return 4;
+  }
+  return 5;
 };
 
 let currentDir = "fwd";

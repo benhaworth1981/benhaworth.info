@@ -1,6 +1,5 @@
 ---
 import { ClientRouter } from "astro:transitions";
-import { isGif, isVideo, parseDimensions, resized, srcset } from "@/lib/image";
 import { getGlobals } from "@/services/storyblok/get-globals";
 import "@/styles/global.css";
 
@@ -37,19 +36,6 @@ const metaDescription = description ?? globals.seo_description;
 const normalize = (path: string) =>
   path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 const current = normalize(activePath ?? Astro.url.pathname);
-
-// Splash/intro overlay (globals.splash_media): absent or empty filename means
-// the feature is off and nothing renders. Frequency defaults to "every" when
-// unset — src/scripts/splash.ts reads the CMS choice back off the data
-// attribute below and owns all show/hide/dismiss behaviour.
-const splashMedia = globals.splash_media;
-const splashFrequency =
-  globals.splash_frequency === "session" ? "session" : "every";
-const splashIsVideo = splashMedia ? isVideo(splashMedia) : false;
-const splashIsGif = splashMedia && !splashIsVideo ? isGif(splashMedia) : false;
-const splashIsImage =
-  Boolean(splashMedia?.filename) && !splashIsVideo && !splashIsGif;
-const splashDims = splashMedia ? parseDimensions(splashMedia.filename) : null;
 ---
 
 <html lang="en">
@@ -73,54 +59,6 @@ const splashDims = splashMedia ? parseDimensions(splashMedia.filename) : null;
     <ClientRouter />
   </head>
   <body style={pageStyle}>
-    {splashMedia?.filename && (
-        <button
-          aria-label="Enter site"
-          class="splash"
-          data-splash
-          data-splash-frequency={splashFrequency}
-          type="button"
-        >
-          {splashIsVideo && (
-            <video
-              autoplay
-              loop
-              muted
-              playsinline
-              preload="auto"
-              src={splashMedia.filename}
-            />
-          )}
-          {splashIsGif && (
-            // Raw filename only: the image service's /m/ transforms can return
-            // a still frame, and a srcset would kill the animation.
-            <img
-              alt={splashMedia.alt ?? ""}
-              height={splashDims?.height}
-              src={splashMedia.filename}
-              width={splashDims?.width}
-            />
-          )}
-          {splashIsImage && (
-            <img
-              alt={splashMedia.alt ?? ""}
-              height={splashDims?.height}
-              sizes="100vw"
-              src={resized(splashMedia.filename, 1600)}
-              srcset={srcset(splashMedia.filename)}
-              width={splashDims?.width}
-            />
-          )}
-        </button>
-      )}
-    <noscript>
-      <style>
-        [data-splash] {
-          display: none !important;
-        }
-      </style>
-    </noscript>
-
     <main>
       <slot />
     </main>
@@ -147,39 +85,9 @@ const splashDims = splashMedia ? parseDimensions(splashMedia.filename) : null;
     </script>
 
     <style>
-      /* CMS-controlled splash/intro overlay (globals.splash_media): a full-
-                   bleed image/GIF/video cover that blocks the page until dismissed
-                   (src/scripts/splash.ts owns show/hide/dismiss + the fade below).
-                   z-index sits well above the fixed chrome (site-nav is 50) so it
-                   covers everything on arrival. */
-      .splash {
-        position: fixed;
-        inset: 0;
-        z-index: 90;
-        padding: 0;
-        appearance: none;
-        cursor: pointer;
-        background: #ffffff;
-        border: 0;
-        opacity: 1;
-        transition: opacity 0.5s ease;
-      }
-
-      .splash.is-dismissing {
-        opacity: 0;
-      }
-
-      .splash img,
-      .splash video {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-
       /* Full-width white bar pinned to the bottom edge: content scrolling
-                           under it is masked by the white fill, keeping the links legible over
-                           imagery. Links stay centered inside with the original gap. */
+                                 under it is masked by the white fill, keeping the links legible over
+                                 imagery. Links stay centered inside with the original gap. */
       .site-nav {
         position: fixed;
         right: 0;

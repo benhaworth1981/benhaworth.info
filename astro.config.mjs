@@ -64,6 +64,7 @@ export default defineConfig({
         page: "layouts/page",
         project: "layouts/project",
         servicesList: "components/services-list/index",
+        splash: "layouts/splash",
         // Nestable blocks
         worksGrid: "components/works-grid/index",
       },
