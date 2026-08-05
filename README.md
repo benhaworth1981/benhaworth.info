@@ -54,3 +54,5 @@ Production is Cloudflare Workers: `pnpm deploy` (= `astro build && wrangler
 deploy`). The Worker reads `STORYBLOK_TOKEN` (secret) and `CONTENT_VERSION`
 (var) at **runtime**, so content mode and token rotation are dashboard changes.
 Full client-account runbook: [DEPLOYMENT.md](./DEPLOYMENT.md).
+
+_Deployed on Cloudflare Workers — see [DEPLOYMENT.md](./DEPLOYMENT.md)._
