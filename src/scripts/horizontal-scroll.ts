@@ -39,7 +39,7 @@ interface Options {
  * lerped GSAP ticker. Vertical wheel input is mapped to horizontal motion so a
  * normal mouse wheel scrolls the strip sideways (the basora interaction).
  *
- * Shared by the home works strip and the project filmstrip. Returns a cleanup
+ * Shared by the works strip and the project filmstrip. Returns a cleanup
  * that removes every listener and clears the transform.
  */
 export function createHorizontalScroll(

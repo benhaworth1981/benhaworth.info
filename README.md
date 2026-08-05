@@ -37,9 +37,16 @@ pnpm exec biome check .    # lint/format (ultracite)
   categories, cover (image, **MP4 or GIF**), cover_playback (`loop` = always
   playing, `hover` = plays on hover; GIFs always loop), size (small/medium/large
   → grid render width), grid_aspect (`W:H` crop), gallery (`galleryItem[]`),
-  credits. Grid order = story order in the Works folder. A project with nothing
-  beyond its thumbnail (single gallery item, no info, no credits) renders
-  **without** a click-through link. See MOTION STUDY 01/02 for video demos.
+  credits, background_color / text_color (optional page theme), invert (boolean
+  — black page, white text; overrides those two colours). Grid order = story
+  order in the Works folder. A project with nothing beyond its thumbnail (single
+  gallery item, no info, no credits) renders **without** a click-through link.
+  See MOTION STUDY 01/02 for video demos.
+- **`splash`** (content type, optional story `splash`): the landing page at `/` —
+  desktop_video, mobile_video (optional, falls back to desktop_video), image.
+  Videos win over the image; the whole screen links into the site. Delete the
+  story (or clear its media) and `/` goes straight to the works strip at
+  `/works`.
 - **`page`** (content type): `body` blocks — `worksGrid` (auto-renders all
   projects) and `columnsSection` (columns of `aboutIntro` / `servicesList` /
   `clientsList` / `contactList`). Stories: `home`, `about`, `contact`.
