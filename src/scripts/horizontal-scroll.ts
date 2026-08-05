@@ -1,6 +1,12 @@
 import { gsap } from "gsap";
 
 interface Options {
+  /**
+   * Position (px of travel) to start at instead of 0, used to restore the home
+   * strip where the visitor left it. Seeds BOTH target and current so the first
+   * paint lands there with no lerp catch-up from zero.
+   */
+  initial?: number;
   /** Pixels moved per arrow-key press. */
   keyStep?: number;
   /** Lerp factor per frame (basora feel ≈ 0.1). */
@@ -21,6 +27,11 @@ interface Options {
    * loop mode.
    */
   loopWidth?: () => number;
+  /**
+   * Called by the cleanup with the scroller's final position (already wrapped to
+   * one period in loop mode) so callers can persist it for the next visit.
+   */
+  onTeardown?: (position: number) => void;
 }
 
 /**
@@ -41,8 +52,12 @@ export function createHorizontalScroll(
   const loop = options.loop ?? false;
   const { loopWidth } = options;
 
-  let target = 0;
-  let current = 0;
+  // A restored position seeds both values: equal target and current means the
+  // lerp has nothing to catch up, so the strip simply starts there.
+  const requested = options.initial ?? 0;
+  const initial = Number.isFinite(requested) ? requested : 0;
+  let target = initial;
+  let current = initial;
   const maxScroll = () => Math.max(0, track.scrollWidth - window.innerWidth);
   // Loop mode is unbounded — the wrap happens on the applied translate, not the
   // target; a finite scroller stays clamped to its extents.
@@ -152,6 +167,10 @@ export function createHorizontalScroll(
     track.style.transform = `translate3d(${-applied}px,0,0)`;
   };
   gsap.ticker.add(tick);
+  // Paint once synchronously so a restored position is on screen before the
+  // first frame (and before the IntersectionObserver measures its geometry),
+  // rather than flashing position 0 for a frame.
+  tick();
 
   root.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("keydown", onKey);
@@ -162,6 +181,7 @@ export function createHorizontalScroll(
   root.addEventListener("click", onClick, { capture: true });
 
   return () => {
+    options.onTeardown?.(current);
     gsap.ticker.remove(tick);
     root.removeEventListener("wheel", onWheel);
     window.removeEventListener("keydown", onKey);

@@ -15,6 +15,17 @@ interface ScrollOptions {
    * scrolling on touch devices. About/contact pass nothing → finite scroll.
    */
   infinite?: boolean;
+  /**
+   * Scroll offset (px) to jump to immediately after init — used to restore the
+   * mobile works strip where the visitor left it. Applied with Lenis
+   * `immediate` so there is no visible scroll animation on page load.
+   */
+  initial?: number;
+  /**
+   * Called by the cleanup with the current Lenis scroll offset so callers can
+   * persist it for the next visit.
+   */
+  onTeardown?: (position: number) => void;
 }
 
 /**
@@ -44,6 +55,15 @@ export function setupScroll(
   const onScroll = () => ScrollTrigger.update();
   lenis.on("scroll", onScroll);
 
+  // Restore before the reveal triggers are built: scrollTo/immediate writes the
+  // native scroll position synchronously, so the ScrollTrigger.refresh() below
+  // evaluates against the restored offset and reveals whatever is now in view.
+  // Infinite mode keeps its own wrap, so any saved value is in range.
+  const initial = options.initial ?? 0;
+  if (Number.isFinite(initial) && initial > 0) {
+    lenis.scrollTo(initial, { force: true, immediate: true });
+  }
+
   const raf = (time: number) => lenis.raf(time * 1000);
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
@@ -64,6 +84,7 @@ export function setupScroll(
   ScrollTrigger.refresh();
 
   return () => {
+    options.onTeardown?.(lenis.scroll);
     for (const trigger of triggers) {
       trigger.kill();
     }

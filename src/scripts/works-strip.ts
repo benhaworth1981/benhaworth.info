@@ -1,6 +1,12 @@
 import { gsap } from "gsap";
 import { createHorizontalScroll } from "./horizontal-scroll";
 import { setupScroll } from "./motion";
+import {
+  readScrollPos,
+  WORKS_STRIP_POS_KEY,
+  WORKS_STRIP_POS_KEY_MOBILE,
+  writeScrollPos,
+} from "./scroll-position";
 
 const DESKTOP = "(min-width: 1024px)";
 const REVEAL_SELECTOR = "[data-reveal]";
@@ -19,6 +25,10 @@ const noop = () => {
  *
  * Re-runs its own build when the viewport crosses the 1024px breakpoint so a
  * resize swaps cleanly between the two modes.
+ *
+ * Both modes remember their scroll position in sessionStorage (separate keys per
+ * mode — see scroll-position.ts) so returning from a project page resumes the
+ * strip where the visitor left it instead of snapping back to the first column.
  */
 export function setupWorksStrip(reduced: boolean): () => void {
   const strip = document.querySelector<HTMLElement>("[data-works-strip]");
@@ -36,7 +46,12 @@ export function setupWorksStrip(reduced: boolean): () => void {
     // strip. Only this path passes it — about/contact keep finite scrolling.
     active = mql.matches
       ? buildDesktop(strip, track, reduced)
-      : setupScroll(reduced, { infinite: true });
+      : setupScroll(reduced, {
+          infinite: true,
+          initial: readScrollPos(WORKS_STRIP_POS_KEY_MOBILE),
+          onTeardown: (position) =>
+            writeScrollPos(WORKS_STRIP_POS_KEY_MOBILE, position),
+        });
   };
 
   const rebuild = () => {
@@ -62,7 +77,9 @@ function buildDesktop(
   if (reduced) {
     // Native horizontal scroll — no lerp, content already visible. A native
     // overflow scroller cannot loop (there is no way to wrap its scrollLeft),
-    // so the reduced-motion desktop fallback stays finite/clamped by design.
+    // so the reduced-motion desktop fallback stays finite/clamped by design —
+    // and, having no shared coordinate space with the looping scroller, it opts
+    // out of position restore too.
     strip.style.overflowX = "auto";
     return () => {
       strip.style.overflowX = "";
@@ -89,10 +106,16 @@ function buildDesktop(
   };
   measureLoopWidth();
 
+  // The saved position is a raw travel value; the scroller's modulo wrap makes
+  // any number valid, so no range check is needed. Saving happens in the
+  // scroller's cleanup, which index.ts runs on astro:before-swap — i.e. exactly
+  // when the visitor leaves for a project page.
   const scrollCleanup = createHorizontalScroll(strip, track, {
+    initial: readScrollPos(WORKS_STRIP_POS_KEY),
     lerp: 0.1,
     loop: true,
     loopWidth: () => loopWidth,
+    onTeardown: (position) => writeScrollPos(WORKS_STRIP_POS_KEY, position),
   });
 
   // Column widths settle with layout, fonts and images. A ResizeObserver on the
@@ -113,8 +136,10 @@ function buildDesktop(
   );
   gsap.set(reveals, { opacity: 0, x: 40 });
 
-  // IntersectionObserver reports geometry including the track's CSS transform,
-  // so columns reveal as the strip travels them into view.
+  // IntersectionObserver reports geometry including the track's CSS transform
+  // (already applied for a restored position by the scroller's first synchronous
+  // tick), so the columns in view reveal wherever the strip resumes, and the
+  // rest reveal as it travels them into view.
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
