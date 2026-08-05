@@ -48,10 +48,9 @@ pnpm exec biome check .    # lint/format (ultracite)
 Component → Astro mapping lives in `astro.config.mjs`; each block renders from
 `src/components/<kebab-name>/index.astro`, content types from `src/layouts/`.
 
-## Deploy (not yet wired)
+## Deploy
 
-`wrangler.jsonc` is configured for Cloudflare Workers (unified
-`@astrojs/cloudflare/entrypoints/server` entrypoint). When ready:
-`pnpm build && pnpm exec wrangler deploy`, with `STORYBLOK_TOKEN` and
-`CONTENT_VERSION=published` set via `wrangler secret` / vars — and rotate the
-delivery token first.
+Production is Cloudflare Workers: `pnpm deploy` (= `astro build && wrangler
+deploy`). The Worker reads `STORYBLOK_TOKEN` (secret) and `CONTENT_VERSION`
+(var) at **runtime**, so content mode and token rotation are dashboard changes.
+Full client-account runbook: [DEPLOYMENT.md](./DEPLOYMENT.md).

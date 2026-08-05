@@ -26,11 +26,14 @@
     "astro": "astro",
     "generate-types": "wrangler types",
     "check": "ultracite check",
-    "fix": "ultracite fix"
+    "fix": "ultracite fix",
+    "deploy": "astro build && wrangler deploy",
+    "preview:worker": "astro build && wrangler dev"
   },
   "type": "module",
   "version": "0.0.1",
   "engines": {
     "node": ">=22.12.0"
-  }
+  },
+  "packageManager": "pnpm@10.29.3"
 }

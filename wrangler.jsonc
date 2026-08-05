@@ -1,14 +1,25 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "benhaworth-info",
+	"main": "@astrojs/cloudflare/entrypoints/server",
 	"compatibility_date": "2026-07-21",
 	"compatibility_flags": ["global_fetch_strictly_public"],
-	"name": "benhaworth",
-	"main": "@astrojs/cloudflare/entrypoints/server",
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS"
 	},
 	"observability": {
 		"enabled": true
+	},
+	// Runtime configuration read by the site on every request (astro:env):
+	//  - CONTENT_VERSION: "draft" | "published" — which Storyblok content the
+	//    deployed site serves. Plain var, safe to keep here; editable in the
+	//    Cloudflare dashboard without a redeploy.
+	//  - STORYBLOK_TOKEN: the Storyblok delivery token. Set it as a SECRET, not
+	//    here: `npx wrangler secret put STORYBLOK_TOKEN` (or Dashboard → Worker →
+	//    Settings → Variables and Secrets). Locally, `wrangler dev` reads both
+	//    from .dev.vars (see .dev.vars.example).
+	"vars": {
+		"CONTENT_VERSION": "published"
 	}
 }
