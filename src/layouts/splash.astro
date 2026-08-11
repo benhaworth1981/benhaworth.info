@@ -26,12 +26,17 @@ const isSingleVideo =
   desktopVideo !== null && desktopVideo.filename === mobileVideo?.filename;
 
 const imageDims = image ? parseDimensions(image.filename) : null;
+
+// The intro nav sits directly on the media (no white bar) and its ink colour
+// is a CMS choice — white for dark footage, black for light.
+const navInk = blok.nav_color === "white" ? "#ffffff" : "#000000";
+const navStyle = `--nav-bg: transparent; --nav-ink: ${navInk}`;
 ---
 
 <!-- activePath is a path no nav item can match: the splash is not a nav
      destination, so every link in the bottom nav (Works included) must stay
      clickable here rather than greying out as "current". -->
-<Base activePath="/splash" showNav>
+<Base activePath="/splash" pageStyle={navStyle} showNav>
   <a class="splash" href="/works" {...storyblokEditable(blok)}>
     <span class="splash__label">Enter site</span>
 
@@ -89,10 +94,10 @@ const imageDims = image ? parseDimensions(image.filename) : null;
 
 <style>
   /* Full-viewport media, the whole of it a link into the site (basora: click
-       anywhere to enter). Fixed rather than 100dvh so the page never scrolls and
-       mobile browser chrome can't reveal a strip of background. White letterbox
-       matches the rest of the site; z-index stays below the fixed nav (50), which
-       reads as the usual white bar over the media. */
+         anywhere to enter). Fixed rather than 100dvh so the page never scrolls and
+         mobile browser chrome can't reveal a strip of background. White letterbox
+         matches the rest of the site; z-index stays below the fixed nav (50), which
+         reads as the usual white bar over the media. */
   .splash {
     position: fixed;
     inset: 0;
@@ -122,9 +127,9 @@ const imageDims = image ? parseDimensions(image.filename) : null;
   }
 
   /* Both videos are server-rendered so the right one is in the markup with no
-       client-side src swap (no jank, no CLS) and no-JS visitors still get a
-       playing loop. CSS shows exactly one; src/scripts/splash-video.ts pauses the
-       hidden one so it stops buffering. Mobile-first: desktop hidden by default. */
+         client-side src swap (no jank, no CLS) and no-JS visitors still get a
+         playing loop. CSS shows exactly one; src/scripts/splash-video.ts pauses the
+         hidden one so it stops buffering. Mobile-first: desktop hidden by default. */
   .splash__media--desktop {
     display: none;
   }

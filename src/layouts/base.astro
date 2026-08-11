@@ -86,8 +86,8 @@ const current = normalize(activePath ?? Astro.url.pathname);
 
     <style>
       /* Full-width white bar pinned to the bottom edge: content scrolling
-                                 under it is masked by the white fill, keeping the links legible over
-                                 imagery. Links stay centered inside with the original gap. */
+                                       under it is masked by the white fill, keeping the links legible over
+                                       imagery. Links stay centered inside with the original gap. */
       .site-nav {
         position: fixed;
         right: 0;
@@ -98,11 +98,14 @@ const current = normalize(activePath ?? Astro.url.pathname);
         gap: 2.25rem;
         justify-content: center;
         padding: 20px 0 calc(24px + env(safe-area-inset-bottom));
-        background: #ffffff;
+        /* The splash landing overrides these (transparent bar, CMS-picked ink)
+                 so its nav sits directly on the media; everywhere else the defaults
+                 keep the white masking bar. */
+        background: var(--nav-bg, #ffffff);
       }
 
       .site-nav__link {
-        color: var(--color-ink);
+        color: var(--nav-ink, var(--color-ink));
         transition: opacity 0.3s ease;
       }
 

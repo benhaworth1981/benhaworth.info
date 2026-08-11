@@ -43,6 +43,7 @@ export interface SplashContent extends SbBlokData {
   desktop_video?: StoryblokAsset;
   image?: StoryblokAsset;
   mobile_video?: StoryblokAsset;
+  nav_color?: "black" | "white";
 }
 
 /** page content type — a list of body blocks. */
