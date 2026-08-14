@@ -13,7 +13,13 @@ interface Props {
 const { blok, title, description } = Astro.props;
 ---
 
-<Base description={description} title={title}>
+<Base
+  description={description}
+  ogImage={blok.og_image}
+  seoDescription={blok.seo_description}
+  seoTitle={blok.seo_title}
+  title={title}
+>
   <div {...storyblokEditable(blok)}>
     {blok.body?.map((child) => <StoryblokComponent blok={child} />)}
   </div>

@@ -1,12 +1,23 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import { SEO } from "astro-seo";
+import type { OgType } from "@/lib/seo";
+import { resolveSeo } from "@/lib/seo";
 import { getGlobals } from "@/services/storyblok/get-globals";
+import type { StoryblokAsset } from "@/types";
 import "@/styles/global.css";
 
 interface Props {
   /** Which nav link should read as active; defaults to the current path. */
   activePath?: string;
+  /** Body copy the meta description falls back to (project info/description). */
   description?: string;
+  /** Per-story `og_image`. */
+  ogImage?: StoryblokAsset | null;
+  /** Project `cover`, used as the social image when it is a still. */
+  ogImageFallback?: StoryblokAsset | null;
+  /** `article` on project pages; defaults to `website`. */
+  ogType?: OgType;
   /**
    * Inline declarations for the <body> element — used by project pages to set
    * their CMS-driven theme custom properties (--page-bg / --page-ink / …) so the
@@ -14,6 +25,10 @@ interface Props {
    * pages, which then render no style attribute at all.
    */
   pageStyle?: string;
+  /** Per-story `seo_description`. */
+  seoDescription?: string;
+  /** Per-story `seo_title` — overrides the computed title verbatim. */
+  seoTitle?: string;
   /** Project pages hide the site nav in favour of their own controls. */
   showNav?: boolean;
   title?: string;
@@ -23,15 +38,55 @@ const {
   title,
   description,
   activePath,
+  ogImage,
+  ogImageFallback,
+  ogType,
   pageStyle,
+  seoDescription,
+  seoTitle,
   showNav = true,
 } = Astro.props;
 const globals = await getGlobals();
 
-const pageTitle = title
-  ? `${title} — ${globals.site_title}`
-  : globals.site_title;
-const metaDescription = description ?? globals.seo_description;
+// All meta values (title template, description + og:image fallback chains,
+// twitter card, og:type) come out of one pure resolver — see src/lib/seo.ts.
+const seo = resolveSeo({
+  canonical: new URL(Astro.url.pathname, Astro.site ?? Astro.url).href,
+  fallbackDescription: description,
+  globals,
+  ogImage,
+  ogImageFallback,
+  ogType,
+  seoDescription,
+  seoTitle,
+  title,
+});
+
+// astro-seo REQUIRES an image inside `openGraph` (it throws otherwise), so a
+// page with no social image at all emits the remaining OG tags through
+// `extend.meta` instead — the card degrades to `summary` rather than vanishing.
+const openGraph = seo.ogImage
+  ? {
+      basic: {
+        image: seo.ogImage,
+        title: seo.title,
+        type: seo.ogType,
+        url: seo.canonical,
+      },
+      image: { alt: seo.ogImageAlt, height: 630, width: 1200 },
+      optional: { description: seo.description, siteName: globals.site_title },
+    }
+  : undefined;
+
+const ogFallbackMeta = [
+  { content: seo.title, property: "og:title" },
+  { content: seo.ogType, property: "og:type" },
+  { content: seo.canonical, property: "og:url" },
+  { content: globals.site_title, property: "og:site_name" },
+  ...(seo.description
+    ? [{ content: seo.description, property: "og:description" }]
+    : []),
+];
 
 const normalize = (path: string) =>
   path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
@@ -45,12 +100,20 @@ const current = normalize(activePath ?? Astro.url.pathname);
     <meta content={Astro.generator} name="generator">
     <link href="/favicon.svg" rel="icon" type="image/svg+xml">
     <link href="/favicon.ico" rel="icon">
-    <title>{pageTitle}</title>
-    <meta content={metaDescription} name="description">
-    <meta content={pageTitle} property="og:title">
-    <meta content={metaDescription} property="og:description">
-    <meta content="website" property="og:type">
-    <meta content="summary" name="twitter:card">
+    <SEO
+      canonical={seo.canonical}
+      description={seo.description}
+      extend={openGraph ? undefined : { meta: ogFallbackMeta }}
+      openGraph={openGraph}
+      title={seo.title}
+      twitter={{
+        card: seo.twitterCard,
+        description: seo.description,
+        image: seo.ogImage,
+        imageAlt: seo.ogImageAlt,
+        title: seo.title,
+      }}
+    />
     <script data-astro-rerun is:inline>
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("has-motion");

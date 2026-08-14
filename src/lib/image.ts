@@ -32,6 +32,15 @@ export function resized(filename: string, width: number): string {
   return `${filename}/m/${width}x0`;
 }
 
+/** Social cards want a fixed 1.91:1 frame — Storyblok's smart crop picks it. */
+const OG_WIDTH = 1200;
+const OG_HEIGHT = 630;
+
+/** Build the 1200×630 smart-cropped social-card URL for an asset filename. */
+export function ogCrop(filename: string): string {
+  return `${filename}/m/${OG_WIDTH}x${OG_HEIGHT}/smart`;
+}
+
 const SRCSET_WIDTHS = [400, 800, 1200] as const;
 
 /** A width-descriptor srcset string across our standard breakpoints. */

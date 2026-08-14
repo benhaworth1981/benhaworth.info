@@ -55,9 +55,18 @@ const themeVars = themeStyle(
 );
 ---
 
+<!-- SEO: the drawer copy doubles as the meta-description fallback, and the
+     cover doubles as the social image when no og_image is set (see lib/seo.ts —
+     video/GIF covers fall through to the site default instead). -->
 <Base
   activePath="/works"
+  description={drawerText}
+  ogImage={blok.og_image}
+  ogImageFallback={blok.cover}
+  ogType="article"
   pageStyle={themeVars}
+  seoDescription={blok.seo_description}
+  seoTitle={blok.seo_title}
   showNav={false}
   title={blok.title}
 >

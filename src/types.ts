@@ -19,10 +19,23 @@ export interface NavItemBlok extends SbBlokData {
 
 export interface GlobalsContent {
   component: "globals";
+  /** Site-wide social card image; the last link in the og:image chain. */
+  default_og_image?: StoryblokAsset;
   location_label: string;
   nav: NavItemBlok[];
   seo_description: string;
   site_title: string;
+}
+
+/**
+ * Per-story SEO overrides. Every field is optional and absent on stories saved
+ * before the fields existed — resolved (with the site-wide fallbacks) in
+ * `src/lib/seo.ts`.
+ */
+export interface SeoFields {
+  og_image?: StoryblokAsset;
+  seo_description?: string;
+  seo_title?: string;
 }
 
 /**
@@ -47,7 +60,7 @@ export interface SplashContent extends SbBlokData {
 }
 
 /** page content type — a list of body blocks. */
-export interface PageContent extends SbBlokData {
+export interface PageContent extends SbBlokData, SeoFields {
   body: SbBlokData[];
   component: "page";
 }
@@ -73,7 +86,7 @@ export interface GalleryItemBlok extends SbBlokData {
   media: StoryblokAsset;
 }
 
-export interface ProjectContent extends SbBlokData {
+export interface ProjectContent extends SbBlokData, SeoFields {
   /** Optional per-project page background. Absent → site default (#ffffff). */
   background_color?: ColorField;
   categories: string[];
